@@ -1,5 +1,5 @@
 id = "OnyxRandomIsh"
-name = "OnyxRandomIsh"
+name = "PentARA"
 version = "0.0.1"
 author = "Onyx"
 
@@ -11,7 +11,7 @@ assets = [
     "OnyxRandomIshVolatiles.xml",
     "OnyxRandomIshReactions.xml",
     "OnyxRandomIshExhaust.xml",
-   "OnyxRandomIshExplosions.xml",
+    "OnyxRandomIshExplosions.xml",
 ]
 
 [StarMap]
