@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <Assets>
-  <VolumetricExhaustTemplate Id="EngineORI">
+  <VolumetricExhaustTemplate Id="PentARA_Exhaust">
     <LengthWeights>
       <RadiusWeight Value="0.2" />
       <NozzlePressureWeight Value="25.0" />

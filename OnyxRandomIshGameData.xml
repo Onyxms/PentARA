@@ -1,127 +1,190 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Assets>
-  <PartGameData Id="OnyxRandomIsh_Prefab_TankA" DisplayName="ORI 1m">
-    <EditorTag Value="Fuel Tanks" />
-    <Diameter M="1" />
+  <!--The tank (KSA 2026.11 data format: these elements patch the parts declared in OnyxRandomIshAssets.xml)-->
+  <Part Id="OnyxRandomIsh_Prefab_TankA" Modify="Patch" DisplayName="PentARA Tank 1m">
+    <EditorTags Modify="Extend">
+      <EditorTag Ref="Fuel Tanks" />
+    </EditorTags>
+    <Diameters Modify="Extend">
+      <Diameter M="1" />
+    </Diameters>
+    <Components Modify="Extend">
+      <Collider Key="Collider1">
+        <Colliders>
+          <Cylinder Key="CylinderCollider1">
+            <LocationAsmb X="0" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="-1.5708" />
+            <LengthY M="2" />
+            <Radius M="0.5" />
+          </Cylinder>
+        </Colliders>
+      </Collider>
+      <Tank>
+        <CylindricalTank>
+          <Material Ref="Aluminum.2014" Phase="Solid" />
+          <Length M="2" />
+          <OuterRadius M="1" />
+          <WallThickness Mm="4" />
+        </CylindricalTank>
+      </Tank>
+    </Components>
+    <Connectors Modify="Extend">
+      <Connector Key="_connector1" Modify="Patch">
+        <Capabilities>BulkFluid</Capabilities>
+      </Connector>
+      <Connector Key="_connector2" Modify="Patch">
+        <Capabilities>BulkFluid</Capabilities>
+      </Connector>
+    </Connectors>
+  </Part>
 
-    <Collider Id="Collider1">
-      <Cylinder Id="CylinderCollider1">
-        <LocationAsmb X="0" Y="0" Z="0" />
-        <Collider2Asmb X="0" Y="0" Z="-1.5708" />
-        <LengthY M="2" />
-        <Radius M="0.5" />
-      </Cylinder>
-    </Collider>
+  <!--The integrated tank and engine-->
+  <Part Id="OnyxRandomIsh_Prefab_BellA" Modify="Patch" DisplayName="PentARA Engine 1">
+    <EditorTags Modify="Extend">
+      <EditorTag Ref="Fuel Tanks" />
+    </EditorTags>
+    <Diameters Modify="Extend">
+      <Diameter M="1" />
+    </Diameters>
+    <Components Modify="Extend">
+      <Collider Key="Collider1">
+        <Colliders>
+          <Cylinder Key="CylinderCollider1">
+            <LocationAsmb X="0" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="-1.5708" />
+            <LengthY M="2" />
+            <Radius M="0.5" />
+          </Cylinder>
+        </Colliders>
+      </Collider>
+      <Tank>
+        <CylindricalTank>
+          <Material Ref="Aluminum.2014" Phase="Solid" />
+          <Length M="2" />
+          <OuterRadius M="1" />
+          <WallThickness Mm="4" />
+        </CylindricalTank>
+      </Tank>
+    </Components>
+    <Connectors Modify="Extend">
+      <Connector Key="_connector1" Modify="Patch">
+        <Capabilities>BulkFluid</Capabilities>
+      </Connector>
+    </Connectors>
+    <RocketEngineControllers Modify="Extend">
+      <RocketEngineController Key="PentARA-E-1">
+        <Rockets>
+          <Rocket SubPart="OnyxRandomIsh_Subpart_NozzleA" KeyRef="Engine" />
+        </Rockets>
+      </RocketEngineController>
+    </RocketEngineControllers>
+    <ConsumerFeedWirings Modify="Extend">
+      <ConsumerFeedWiring SubPart="OnyxRandomIsh_Subpart_NozzleA" KeyRef="ThrustChamber">
+        <FeedsFroms>
+          <FeedsFrom>
+            <Connector KeyRef="_connector1" />
+          </FeedsFrom>
+        </FeedsFroms>
+      </ConsumerFeedWiring>
+    </ConsumerFeedWirings>
+  </Part>
 
-    <Tank>
-      <CylindricalTank>
-        <Material Id="Aluminum.2014(s)" />
-        <Length M="2" />
-        <OuterRadius M="1" />
-        <WallThickness Mm="4" />
-      </CylindricalTank>
-    </Tank>
-
-    <Connector Id="_connector1">
-      <Capabilities>BulkFluid</Capabilities>
-    </Connector>
-    <Connector Id="_connector2">
-      <Capabilities>BulkFluid</Capabilities>
-    </Connector>
-  </PartGameData>
-
-  <PartGameData Id="OnyxRandomIsh_Prefab_BellA" DisplayName="ORI Engine 1">
-    <EditorTag Value="Fuel Tanks" />
-    <Diameter M="1" />
-
-    <Collider Id="Collider1">
-      <Cylinder Id="CylinderCollider1">
-        <LocationAsmb X="0" Y="0" Z="0" />
-        <Collider2Asmb X="0" Y="0" Z="-1.5708" />
-        <LengthY M="2" />
-        <Radius M="0.5" />
-      </Cylinder>
-    </Collider>
-
-    <Tank>
-      <CylindricalTank>
-        <Material Id="Aluminum.2014(s)" />
-        <Length M="2" />
-        <OuterRadius M="1" />
-        <WallThickness Mm="4" />
-      </CylindricalTank>
-    </Tank>
-
-    <Connector Id="_connector1">
-      <Capabilities>BulkFluid</Capabilities>
-    </Connector>
-    <RocketEngineController Id="ORI-E-1">
-      <RocketReference Id="Engine" SubPartId="OnyxRandomIsh_Subpart_NozzleA" />
-    </RocketEngineController>
-    <ConsumerFeedWiring Id="ThrustChamber" SubPartId="OnyxRandomIsh_Subpart_NozzleA">
-      <FeedsFrom Connector="_connector1" />
-    </ConsumerFeedWiring>
-  </PartGameData>
-
-  <SubPartGameData Id="OnyxRandomIsh_Subpart_NozzleA">
-    <Rocket Id="Engine">
-      <Core Id="ThrustChamber" />
-      <Nozzle Id="Nozzle" />
-    </Rocket>
-    <Combustor Id="ThrustChamber">
-      <FeedsFrom Parent="true" />
-      <Reaction Id="Pentaborane">
-        <MixtureRatio>2.0</MixtureRatio>
-      </Reaction>
-      <MaxPressure Bar="125" />
-      <ThermalEfficiency Value="0.5" />
-      <MinimumThrottle Value="0.01" />
-    </Combustor>
-    <DeLavalNozzle Id="Nozzle">
-      <ExitDiameter M="1" />
-      <FxExitDiameter M="0.98334" />
-      <AreaRatio Value="6.25" />
-      <FlowEfficiency Value="0.5" />
-      <ExpansionEfficiency Value="1" />
-      <ExhaustLocation X="-0.75" Y="0.0" Z="0.0" />
-      <ExhaustDirection X="-1" Y="0" Z="0" />
-      <ReactionPlume Default="true">
-        <VolumetricExhaust Id="EngineORI" />
-      </ReactionPlume>
-      <SoundEvent Action="On" SoundId="DefaultEngineSoundBehavior" />
-    </DeLavalNozzle>
-  </SubPartGameData>
-
-  <PartGameData Id="ORIEngineA" DisplayName="ORI Engine 1A">
-      <SubPart Id="OnyxRandomIsh_Subpart_NozzleA1">
-      <Gimbal>
+  <!--The engine on its own-->
+  <Part Id="ORIEngineA" Modify="Patch" DisplayName="PentARA Engine 1A">
+    <EditorTags Modify="Extend">
+      <EditorTag Ref="Engines" />
+    </EditorTags>
+    <Diameters Modify="Extend">
+      <Diameter M="1" />
+    </Diameters>
+    <Gimbals Modify="Extend">
+      <Gimbal Key="OnyxRandomIsh_Subpart_NozzleA">
         <MaxAngleY Degrees="5" />
         <MaxAngleZ Degrees="5" />
         <ConstrainToCircle Value="false" />
+        <MaxSlewRate DegreesPerSecond="20" />
       </Gimbal>
-    </SubPart>
-    <EditorTag Value="Engines" />
-    <Diameter M="1" />
-    <RocketEngineController Id="ORI-E-1A">
-      <RocketReference Id="Engine" SubPartId="OnyxRandomIsh_Subpart_NozzleA1" />
-    </RocketEngineController>
-    <ConsumerFeedWiring Id="ThrustChamber" SubPartId="OnyxRandomIsh_Subpart_NozzleA1">
-      <FeedsFrom Connector="_connector1" />
-    </ConsumerFeedWiring>
-    <Connector Id="_connector1">
-      <Capabilities>BulkFluid</Capabilities>
-    </Connector>
-    <SolidSphereMass>
-      <Mass Kg="500" />
-      <Radius M="0.35" />
-    </SolidSphereMass>
-    <Collider Id="Collider1">
-      <Cylinder Id="CylinderCollider1">
-        <LocationAsmb X="0" Y="0" Z="0" />
-        <Collider2Asmb X="0" Y="0" Z="1.57" />
-        <LengthY M="2" />
-        <Radius M="0.5" />
-      </Cylinder>
-    </Collider>
-  </PartGameData>
+    </Gimbals>
+    <RocketEngineControllers Modify="Extend">
+      <RocketEngineController Key="PentARA-E-1A">
+        <Rockets>
+          <Rocket SubPart="OnyxRandomIsh_Subpart_NozzleA" KeyRef="Engine" />
+        </Rockets>
+      </RocketEngineController>
+    </RocketEngineControllers>
+    <ConsumerFeedWirings Modify="Extend">
+      <ConsumerFeedWiring SubPart="OnyxRandomIsh_Subpart_NozzleA" KeyRef="ThrustChamber">
+        <FeedsFroms>
+          <FeedsFrom>
+            <Connector KeyRef="_connector1" />
+          </FeedsFrom>
+        </FeedsFroms>
+      </ConsumerFeedWiring>
+    </ConsumerFeedWirings>
+    <Connectors Modify="Extend">
+      <Connector Key="_connector1" Modify="Patch">
+        <Capabilities>BulkFluid</Capabilities>
+      </Connector>
+    </Connectors>
+    <InertMasses Modify="Extend">
+      <SolidSphereMass>
+        <Mass Kg="500" />
+        <Radius M="0.35" />
+      </SolidSphereMass>
+    </InertMasses>
+    <Components Modify="Extend">
+      <Collider Key="Collider1">
+        <Colliders>
+          <Cylinder Key="CylinderCollider1">
+            <LocationAsmb X="0" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="1.57" />
+            <LengthY M="2" />
+            <Radius M="0.5" />
+          </Cylinder>
+        </Colliders>
+      </Collider>
+    </Components>
+  </Part>
+
+  <!--The engine itself: a pressure-fed pentaborane + oxygen rocket-->
+  <SubPart Id="OnyxRandomIsh_Subpart_NozzleA" Modify="Patch">
+    <Rockets Modify="Extend">
+      <PressureFedRocket Key="Engine">
+        <Core KeyRef="ThrustChamber" />
+        <Nozzles>
+          <Nozzle KeyRef="Nozzle" />
+        </Nozzles>
+        <MinimumThrottle Value="0.01" />
+      </PressureFedRocket>
+    </Rockets>
+    <RocketCores Modify="Extend">
+      <Combustor Key="ThrustChamber">
+        <FeedsFroms>
+          <FeedsFrom FromParent="true" />
+        </FeedsFroms>
+        <Reaction Ref="Pentaborane">
+          <MixtureRatio>2.0</MixtureRatio>
+        </Reaction>
+        <MaxPressure Bar="125" />
+        <ThermalEfficiency Value="0.5" />
+      </Combustor>
+    </RocketCores>
+    <RocketNozzles Modify="Extend">
+      <DeLavalNozzle Key="Nozzle">
+        <ExitDiameter M="1" />
+        <FxExitDiameter M="0.98334" />
+        <AreaRatio Value="6.25" />
+        <FlowEfficiency Value="0.5" />
+        <ExpansionEfficiency Value="1" />
+        <ExhaustLocation X="-0.75" Y="0.0" Z="0.0" />
+        <ExhaustDirection X="-1" Y="0" Z="0" />
+        <ReactionPlumes>
+          <ReactionPlume Default="true">
+            <VolumetricExhaust Ref="PentARA_Exhaust" />
+          </ReactionPlume>
+        </ReactionPlumes>
+        <SoundEvent Ref="DefaultEngineSoundBehavior" Action="On" />
+      </DeLavalNozzle>
+    </RocketNozzles>
+  </SubPart>
 </Assets>

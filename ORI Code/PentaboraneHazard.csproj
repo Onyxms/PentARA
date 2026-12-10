@@ -5,7 +5,10 @@
     <RootNamespace>OnyxRandomIsh</RootNamespace>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <KsaDir>G:\Ahwoo\Games\Kitten Space Agency\</KsaDir>
+    <!-- The Kitten Space Agency folder (the one that contains KSA.dll). Set it once with the KSA_DIR environment
+         variable, or for a single build with -p:KsaDir="C:\path\to\Kitten Space Agency" -->
+    <KsaDir Condition="'$(KsaDir)' == ''">$(KSA_DIR)</KsaDir>
+    <KsaDir Condition="'$(KsaDir)' != '' and !HasTrailingSlash('$(KsaDir)')">$(KsaDir)\</KsaDir>
   </PropertyGroup>
 
   <ItemGroup>
@@ -19,4 +22,10 @@
     <Reference Include="Planet.Core"><HintPath>$(KsaDir)Planet.Core.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="BepuUtilities"><HintPath>$(KsaDir)BepuUtilities.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
+
+  <!-- One clear message instead of a page of errors when the game folder is not set or wrong -->
+  <Target Name="CheckKsaDir" BeforeTargets="BeforeResolveReferences">
+    <Error Condition="'$(KsaDir)' == '' Or !Exists('$(KsaDir)KSA.dll')"
+           Text="KSA.dll was not found in '$(KsaDir)'. Point the build at your Kitten Space Agency folder (the one containing KSA.dll): either once with  setx KSA_DIR &quot;C:\path\to\Kitten Space Agency&quot;  (then open a new terminal), or for one build with  dotnet build -c Release -p:KsaDir=&quot;C:\path\to\Kitten Space Agency&quot;" />
+  </Target>
 </Project>

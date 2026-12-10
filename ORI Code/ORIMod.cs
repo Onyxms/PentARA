@@ -226,6 +226,15 @@ public class Mod
         _ => null,
     };
 
+    // Does this engine burn pentaborane? (In KSA 2026.11.25 an engine holds rockets, and each rocket holds its cores.)
+    private static bool BurnsPentaborane(EngineController engine)
+    {
+        foreach (var rocket in engine.Rockets)
+            foreach (var core in rocket.Cores)
+                if (core.Reaction?.Id == "Pentaborane") return true;
+        return false;
+    }
+
     // Does this tank hold pentaborane?
     private static bool HoldsPentaborane(Tank tank)
     {
@@ -244,8 +253,7 @@ public class Mod
         foreach (var tank in v.Parts.Modules.Get<Tank>())
             if (HoldsPentaborane(tank)) return true;
         foreach (var engine in v.Parts.Modules.Get<EngineController>())
-            foreach (var core in engine.Cores)
-                if (core.Reaction.Id == "Pentaborane") return true;
+            if (BurnsPentaborane(engine)) return true;
         return false;
     }
 
@@ -460,9 +468,7 @@ public class Mod
             foreach (var engine in v.Parts.Modules.Get<EngineController>())
             {
                 if (!engine.IsActive) continue;
-                foreach (var core in engine.Cores)
-                    if (core.Reaction.Id == "Pentaborane") { burning = true; break; }
-                if (burning) break;
+                if (BurnsPentaborane(engine)) { burning = true; break; }
             }
             if (!burning) continue;
 
@@ -633,9 +639,7 @@ public class Mod
             var engine = false;
             foreach (var e in v.Parts.Modules.Get<EngineController>())
             {
-                foreach (var core in e.Cores)
-                    if (core.Reaction.Id == "Pentaborane") { engine = true; break; }
-                if (engine) break;
+                if (BurnsPentaborane(e)) { engine = true; break; }
             }
             info.HasEngine = engine;
             info.HasPenta = engine || TanksHoldPentaborane(v);

@@ -1,72 +1,93 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Assets>
+  <!--Meshes, textures and the material. Every item that other files point at has its own Id, and the
+      material points at its textures with Ref (KSA 2026.11 data format).-->
+  <MeshAtlas Id="OnyxRandomIsh_Atlas_TankA" Path="Meshes/OnyxRandomIshTankA.glb" />
+  <MeshAtlas Id="OnyxRandomIsh_Atlas_NozzleA" Path="Meshes/OnyxRandomIshNozzleA.glb" />
 
-    <MeshAtlas Path="Meshes/OnyxRandomIshTankA.glb" />
-    <MeshAtlas Path="Meshes/OnyxRandomIshNozzleA.glb" />
+  <Texture Id="OnyxRandomIsh_Diffuse" Path="Textures/OnyxRandomIsh_Diffuse.png" Category="Vessel" />
+  <Texture Id="OnyxRandomIsh_Normal" Path="Textures/OnyxRandomIsh_Normal.png" Category="Vessel" />
+  <Texture Id="OnyxRandomIsh_PBR" Path="Textures/OnyxRandomIsh_PBR.png" Category="Vessel" />
 
   <PbrMaterial Id="OnyxRandomIsh_Material">
-    <Diffuse Path="Textures/OnyxRandomIsh_Diffuse.png" Category="Vessel" />
-    <Normal Path="Textures/OnyxRandomIsh_Normal.png" Category="Vessel" />
-    <AoRoughMetal Path="Textures/OnyxRandomIsh_PBR.png" Category="Vessel" />
+    <Diffuse Ref="OnyxRandomIsh_Diffuse" />
+    <Normal Ref="OnyxRandomIsh_Normal" />
+    <AoRoughMetal Ref="OnyxRandomIsh_PBR" />
   </PbrMaterial>
 
+  <!--Sub-parts: the pieces a part is built from-->
+  <SubPart Id="OnyxRandomIsh_Subpart_TankA">
+    <Components>
+      <PartModelDynamic Key="OnyxRandomIsh_Subpart_TankA_Model">
+        <Mesh Ref="OnyxRandomIsh_Subpart_TankA" />
+        <Material Ref="OnyxRandomIsh_Material" />
+      </PartModelDynamic>
+      <MeshView>
+        <Mesh Ref="OnyxRandomIsh_Subpart_TankA" />
+      </MeshView>
+    </Components>
+  </SubPart>
 
-    <SubPart Id="OnyxRandomIsh_Subpart_TankA">
-        <PartModelDynamic Id="OnyxRandomIsh_Subpart_TankA_Model">
-            <Mesh Id="OnyxRandomIsh_Subpart_TankA" />
-            <Material Id="OnyxRandomIsh_Material" />
-        </PartModelDynamic>
-        <MeshView>
-            <Mesh Id="OnyxRandomIsh_Subpart_TankA" />
-        </MeshView>
-     </SubPart>
+  <SubPart Id="OnyxRandomIsh_Subpart_NozzleA">
+    <Components>
+      <PartModelDynamic Key="OnyxRandomIsh_Subpart_NozzleA_Model">
+        <Mesh Ref="OnyxRandomIsh_Subpart_NozzleA" />
+        <Material Ref="OnyxRandomIsh_Material" />
+      </PartModelDynamic>
+      <MeshView>
+        <Mesh Ref="OnyxRandomIsh_Subpart_NozzleA" />
+      </MeshView>
+    </Components>
+  </SubPart>
 
-    <SubPart Id="OnyxRandomIsh_Subpart_NozzleA">
-        <PartModelDynamic Id="OnyxRandomIsh_Subpart_NozzleA_Model">
-            <Mesh Id="OnyxRandomIsh_Subpart_NozzleA" />
-            <Material Id="OnyxRandomIsh_Material" />
-        </PartModelDynamic>
-        <MeshView>
-            <Mesh Id="OnyxRandomIsh_Subpart_NozzleA" />
-        </MeshView>
-     </SubPart>
-
+  <!--Parts: which sub-parts they hold and where the connectors sit-->
   <Part Id="OnyxRandomIsh_Prefab_TankA">
-    <SubPart Id="OnyxRandomIsh_Subpart_TankA" InstanceOf="OnyxRandomIsh_Subpart_TankA" />
-    <Connector Id="_connector1">
-      <Transform>
-        <Position X="1" />
-      </Transform>
-    </Connector>
-    <Connector Id="_connector2">
-      <Transform>
-        <Position X="-1" />
-        <Rotation Z="3.1416" />
-      </Transform>
-    </Connector>
+    <SubParts>
+      <SubPart Key="OnyxRandomIsh_Subpart_TankA" Ref="OnyxRandomIsh_Subpart_TankA" />
+    </SubParts>
+    <Connectors>
+      <Connector Key="_connector1">
+        <Transform>
+          <Position X="1" />
+        </Transform>
+      </Connector>
+      <Connector Key="_connector2">
+        <Transform>
+          <Position X="-1" />
+          <Rotation Z="3.1416" />
+        </Transform>
+      </Connector>
+    </Connectors>
   </Part>
 
   <Part Id="OnyxRandomIsh_Prefab_BellA">
-    <SubPart Id="OnyxRandomIsh_Subpart_TankA" InstanceOf="OnyxRandomIsh_Subpart_TankA" />
-    <SubPart Id="OnyxRandomIsh_Subpart_NozzleA" InstanceOf="OnyxRandomIsh_Subpart_NozzleA">
-      <Transform>
-        <Position X="-1.75" />
-      </Transform>
-    </SubPart>
-    <Connector Id="_connector1">
-      <Transform>
-        <Position X="1" />
-      </Transform>
-    </Connector>
+    <SubParts>
+      <SubPart Key="OnyxRandomIsh_Subpart_TankA" Ref="OnyxRandomIsh_Subpart_TankA" />
+      <SubPart Key="OnyxRandomIsh_Subpart_NozzleA" Ref="OnyxRandomIsh_Subpart_NozzleA">
+        <Transform>
+          <Position X="-1.75" />
+        </Transform>
+      </SubPart>
+    </SubParts>
+    <Connectors>
+      <Connector Key="_connector1">
+        <Transform>
+          <Position X="1" />
+        </Transform>
+      </Connector>
+    </Connectors>
   </Part>
 
   <Part Id="ORIEngineA">
-    <SubPart Id="OnyxRandomIsh_Subpart_NozzleA1" InstanceOf="OnyxRandomIsh_Subpart_NozzleA" />
-    <Connector Id="_connector1">
-      <Transform>
-        <Position X="0.75" />
-      </Transform>
-    </Connector>
+    <SubParts>
+      <SubPart Key="OnyxRandomIsh_Subpart_NozzleA" Ref="OnyxRandomIsh_Subpart_NozzleA" />
+    </SubParts>
+    <Connectors>
+      <Connector Key="_connector1">
+        <Transform>
+          <Position X="0.75" />
+        </Transform>
+      </Connector>
+    </Connectors>
   </Part>
 </Assets>
-

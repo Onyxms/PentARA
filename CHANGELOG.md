@@ -26,14 +26,29 @@ Changes made since v0.1.1. The version number and README are updated when the ne
 - **The mod is now called PentARA** (Pentaborane Advanced Rocketry Applications). Only the name players see has changed:
   the mod name, the log prefix and log file, and the explosion ids. Part ids and the mod folder name stay the same, so
   existing craft and saves still load.
-- **Updated to KSA's new XML data format** (game update 2026.11.10): the substance, reaction, exhaust and explosion
-  files now use the new wrapped lists and `Ref` references. The part files are still to be converted.
+- **Updated every mod file to KSA's new XML data format** (game updates 2026.11.10 and 2026.11.25). Parts, substance,
+  reactions, exhaust and explosions now use the new wrapped lists, `Ref` references, `Key`s and `Modify="Patch"`. No
+  value in the substance, reaction table or exhaust was changed by the conversion.
+- **The engine is now declared as a pressure-fed rocket**, the engine cycle introduced in 2026.11.25. Its chamber
+  pressure (125 bar), mixture ratio (2.0), efficiencies and nozzle shape are the same as before. The gimbal now has the
+  20 degrees per second rate limit the stock engines have.
+- **Parts and engines carry the PentARA name:** "PentARA Tank 1m", "PentARA Engine 1" and "PentARA Engine 1A" (the
+  engines are named PentARA-E-1 and PentARA-E-1A), and the exhaust template is `PentARA_Exhaust`. Part ids are
+  unchanged.
+- **The code works with the 2026.11.25 game:** an engine's cores moved from `engine.Cores` to
+  `engine.Rockets[].Cores`, which the mod uses to find pentaborane engines.
+- **Building no longer needs a personal path.** The project file reads the game folder from the `KSA_DIR` setting (or
+  `-p:KsaDir=`), and a missing or wrong folder gives one clear message instead of 26 build errors.
 - **Bigger poison clouds from explosions.** The cloud radius is now 30 m plus one metre per square root of the
   propellant released, up to 600 m (it was 15 m, half a metre and 250 m), and clouds last 60 seconds. A full rocket
   now poisons out to about 450 m.
 - **Explosion look, based on how boron actually burns.** A yellow-white ignition flash fading to yellow-green
   (BO2 emission), a dimmer glow, and **pale boric-oxide smoke instead of dark soot**.
 - The big round green ball (a separate fire-cloud particle) is no longer part of the explosion.
+
+### Removed
+- The unrelated practice engine ("KittenEngineAssets.xml" and "KittenEngineGameData.xml", a copy of the stock LR91 engine
+  from early learning work) is no longer loaded by the mod.
 
 ### Optimisation
 - The poison check walked the whole system's object list four times on every check (vehicles, kittens, "who is still
