@@ -1,0 +1,167 @@
+using Brutal.Numerics;
+using KSA;
+
+namespace PentARA;
+
+// Exposure: how a kitten's dose is named and announced, what a suit and past exposure do to it, the shape of the
+// danger zone behind a nozzle, and what the game says when a kitten does not make it.
+public partial class Mod
+{
+    // ---- warnings ----
+    private static bool ExposureWarnings = true;             // an on-screen warning when a kitten gets worse
+    private static double WarningDose = 0.25;
+    private static double CriticalDose = 0.6;
+
+    // ---- protection (off until switched on in the menu) ----
+    private static bool SuitProtectionEnabled = false;
+    private static double SuitProtection = 0.5;              // share of the poison a kitten's EVA suit keeps out, 0 to 0.95
+    private static bool LifetimeExposureEnabled = false;     // past exposure makes a kitten more vulnerable
+    private static double LifetimeEffect = 0.5;              // 0.5 = each full lethal dose taken over a lifetime adds 50% to every later dose
+
+    // ---- shape of the danger zone ----
+    private static bool DirectionalExhaust = false;          // false = the same radius all round the nozzle
+    private static double ExhaustReach = 1.5;                // times the radius, straight down the exhaust
+    private static double ExhaustSideReach = 0.3;            // times the radius, beside and behind the nozzle
+    private static double ExhaustConeDegrees = 25;           // half-angle of the full-strength part
+
+    private static bool SpecialDeathMessages = true;
+
+    internal enum ExposureLevel { Safe, Warning, Critical, Fatal }
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, double> _lifetime = new();          // kitten -> doses taken in total (1 = one lethal dose)
+    private readonly Dictionary<string, ExposureLevel> _announced = new();         // the worst level already announced, until the kitten is safe again
+
+    private static ExposureLevel LevelOf(double dose) =>
+        dose >= 1 ? ExposureLevel.Fatal : dose >= CriticalDose ? ExposureLevel.Critical : dose >= WarningDose ? ExposureLevel.Warning : ExposureLevel.Safe;
+
+    // What multiplies every dose this kitten takes
+    private static double Vulnerability(string id)
+    {
+        var v = Susceptibility(id);
+        if (SuitProtectionEnabled) v *= 1 - Math.Clamp(SuitProtection, 0, 0.95);
+        if (LifetimeExposureEnabled && _lifetime.TryGetValue(id, out var past)) v *= 1 + LifetimeEffect * Math.Min(past, 3);   // three lethal doses is as bad as it gets
+        return v;
+    }
+
+    private void Announce(string id, double dose)
+    {
+        var level = LevelOf(dose);
+        _announced.TryGetValue(id, out var before);
+        if (level == ExposureLevel.Safe) { if (dose <= 0) _announced.Remove(id); return; }
+        if (level <= before) return;
+        _announced[id] = level;
+        _toWarn[id] = level;   // shown together with the others, see ShowWarnings
+    }
+
+    private readonly Dictionary<string, ExposureLevel> _toWarn = new();   // kittens that got worse since the last warning on screen
+    private long _lastWarning;
+    private const long WarningGapMs = 3000;
+
+    // One line per level however many kittens there are, and not more often than every few seconds, or a single cloud
+    // over a crowded launch site fills the screen
+    private void ShowWarnings(long now)
+    {
+        if (_toWarn.Count == 0) return;
+        if (!ExposureWarnings) { _toWarn.Clear(); return; }
+        if (now - _lastWarning < WarningGapMs) return;
+        try
+        {
+            foreach (var level in new[] { ExposureLevel.Critical, ExposureLevel.Warning })
+            {
+                var names = _toWarn.Where(w => w.Value == level).Select(w => w.Key).ToList();   // the dead have a message of their own
+                if (names.Count == 0) continue;
+                var who = names.Count <= 3 ? string.Join(", ", names) : $"{names[0]}, {names[1]} and {names.Count - 2} others";
+                TimedAlert.CreateWarning(level == ExposureLevel.Critical ? $"{who}: CRITICAL pentaborane exposure" : $"{who}: pentaborane exposure, move away", 6);
+                _lastWarning = now;
+            }
+        }
+        catch (Exception e) { Log($"exposure warning error: {e.Message}"); }
+        _toWarn.Clear();
+    }
+
+    // ---------------------------------------------------------------- danger zone
+
+    internal readonly record struct ToxicNozzle(double3 Position, double3 Exhaust);   // Exhaust: unit vector, the way the flame goes
+
+    // How far the poison reaches in a direction, as a share of the radius. cos = 1 straight down the exhaust.
+    private static double ReachFactor(double cos)
+    {
+        if (!DirectionalExhaust) return 1;
+        var angle = Math.Acos(Math.Clamp(cos, -1, 1)) * 180 / Math.PI;
+        // full reach inside the cone, easing to the side reach over the next 35 degrees
+        var t = Math.Clamp((angle - ExhaustConeDegrees) / 35, 0, 1);
+        t = t * t * (3 - 2 * t);
+        return Math.Max(ExhaustReach + (ExhaustSideReach - ExhaustReach) * t, 0.01);
+    }
+
+    // Distance from a nozzle as the poison sees it: shorter in the exhaust, longer beside it
+    private static double ToxicDistance(double3 kitten, in ToxicNozzle nozzle)
+    {
+        var to = kitten - nozzle.Position;
+        var d = to.Length();
+        if (!DirectionalExhaust || d < 1e-6) return d;
+        return d / ReachFactor(double3.Dot(to, nozzle.Exhaust) / d);
+    }
+
+    // ---------------------------------------------------------------- last words
+
+    // What did it. Decides which messages fit.
+    internal enum DeathCause { Exhaust, Cloud, Ground }
+
+    // The game's "... was killed in action!" is replaced by one of these, with {0} for the kitten's name.
+    // To add one, write a whole sentence in the list it fits. Keep it to one line on screen (about 90 characters).
+    private static readonly string[] AnyDeath =
+    {
+        "{0} inhaled too much nasty green gas, I wonder who is responsible...",
+        "{0} has used up all nine lives in one breath.",
+        "{0} thought the green gas was catnip. It was not catnip.",
+        "{0} was killed by curiosity. The coroner also found pentaborane.",
+        "{0} found out why nobody uses this fuel any more.",
+        "{0} would like to speak to whoever picked the fuel. {0} can't, but would like to.",
+        "{0} failed the sniff test.",
+        "{0} has been promoted to cautionary tale.",
+        "{0} skipped the safety briefing. There was cake, too.",
+        "{0} turned a lovely shade of green, then stopped turning anything.",
+    };
+    private static readonly string[] ExhaustDeath =
+    {
+        "{0} stood behind the rocket. The rocket did not mind.",
+        "{0} wanted a closer look at the pretty green flame. It was very pretty.",
+        "{0} has been thoroughly toasted, and lightly seasoned with boron.",
+        "{0} asked what the warning sign said. It said \"don't stand here\".",
+        "{0} tried to warm their paws on a rocket engine.",
+    };
+    private static readonly string[] CloudDeath =
+    {
+        "{0} mistook a poison cloud for fog.",
+        "{0} walked into the green cloud to see if it was still poisonous. Good news for science!",
+        "{0} held their breath for almost long enough.",
+        "{0} was killed by what used to be a perfectly good rocket.",
+    };
+    private static readonly string[] GroundDeath =
+    {
+        "{0} rolled around on ground zero. Classic cat, terrible timing.",
+        "{0} licked the crater.",
+        "{0} thought the danger was over. The ground disagreed.",
+        "{0} used the crater as a litter box. The crater won.",
+    };
+    private const string PlainDeath = "{0} was killed by pentaborane poisoning!";
+    private const double SpecialDeathChance = 0.5;
+    private static string _lastDeath = "";   // so the same joke does not come twice in a row
+
+    private static string DeathMessage(string kitten, DeathCause cause)
+    {
+        var line = PlainDeath;
+        if (SpecialDeathMessages && Random.Shared.NextDouble() < SpecialDeathChance)
+        {
+            var fitting = cause switch { DeathCause.Exhaust => ExhaustDeath, DeathCause.Ground => GroundDeath, _ => CloudDeath };
+            do
+            {
+                var pick = Random.Shared.Next(AnyDeath.Length + fitting.Length);
+                line = pick < AnyDeath.Length ? AnyDeath[pick] : fitting[pick - AnyDeath.Length];
+            } while (line == _lastDeath);
+            _lastDeath = line;
+        }
+        return line.Replace("{0}", kitten);
+    }
+}

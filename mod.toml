@@ -1,0 +1,15 @@
+id = "PentARA"
+name = "PentARA"
+version = "0.2.4"
+author = "Onyx"
+
+assets = [
+    "OnyxRandomIshVolatiles.xml",
+    "OnyxRandomIshReactions.xml",
+    "OnyxRandomIshExplosions.xml",
+    "OnyxRandomIshExhaust.xml",
+    "PentARAEngines.xml",
+]
+
+[StarMap]
+EntryAssembly = "PentARA"

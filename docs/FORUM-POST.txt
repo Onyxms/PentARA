@@ -1,0 +1,41 @@
+[CENTER][SIZE=7][B]PentARA[/B][/SIZE]
+[SIZE=5]Pentaborane Advanced Rocketry Applications[/SIZE]
+[I]High-energy boron fuel, green fire, and kittens who really should have stood further back.[/I][/CENTER]
+
+[SIZE=5][B]What is it?[/B][/SIZE]
+PentARA adds [B]pentaborane[/B] (B5H9) to Kitten Space Agency: a real high-energy rocket fuel that was tested in the 1950s and then dropped, because it is fiercely toxic and catches fire on its own in air. This mod takes both of those seriously.
+
+Everything is built on real data, with combustion figures calculated using NASA's CEA equilibrium code. And because boron burns green, so does everything here.
+
+[SIZE=5][B]Features[/B][/SIZE]
+[LIST]
+[*][B]Pentaborane fuel[/B] and a [B]pentaborane + oxygen propellant[/B], based on real chemistry
+[*][B]Pentaborane engines[/B] to burn it
+[*][B]Green fire[/B]: boron-green flames, explosions and smoke
+[*][B]Real hazards[/B]: toxic exhaust, poison clouds from wrecks and leaks, and fuel that ignites on contact with air
+[/LIST]
+Only kittens out on EVA are at risk. Crew inside a capsule, from any mod, are always safe.
+
+The full, up-to-date list of parts and features is on the GitHub page below.
+
+[SIZE=5][B]Requirements[/B][/SIZE]
+[LIST]
+[*]Kitten Space Agency (see GitHub for the versions each release supports)
+[*][B]StarMap[/B] (the KSA code mod loader) for the hazards. Without it, everything still works, but your kittens become magically immune to one of the most toxic rocket fuels ever made.
+[/LIST]
+
+[SIZE=5][B]Installation[/B][/SIZE]
+[LIST=1]
+[*]Download the latest release from GitHub (link below) and unzip it.
+[*]Rename the folder to [B]PentARA[/B].
+[*]Move it to [ICODE]Documents\My Games\Kitten Space Agency\mods\PentARA[/ICODE]
+[*]Enable the mod and start the game through StarMap.
+[/LIST]
+Before updating, check the changelog on GitHub for anything that affects your saves or craft.
+
+[SIZE=5][B]Download, changelog and source[/B][/SIZE]
+[URL='https://github.com/Onyxms/PentARA']GitHub: Onyxms/PentARA[/URL]
+Bug reports and ideas are welcome, here or as GitHub issues. Your PentARA.log (in your Documents folder) helps a lot.
+
+[SIZE=5][B]License[/B][/SIZE]
+MIT

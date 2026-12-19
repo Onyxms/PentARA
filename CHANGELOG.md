@@ -1,0 +1,237 @@
+# Changelog
+
+All notable changes to PentARA (Pentaborane Advanced Rocketry Applications). Version numbers match the releases on GitHub.
+
+## \[0.2.4] - 2026-12-17
+
+### Changed
+
+* **The experimental options are now only in development versions**, until they are finished. If you had one switched on, it is
+off in this version. All other settings stay as you left them.
+
+### Bug fixes
+
+* **A full pentaborane tank that breaks now explodes.** It was emptied before the game measured it, so it vanished with the tiny
+pop of an empty tank. In air it now goes up in a green fireball and leaves a poison cloud, both sized by what was in it.
+* When several tanks break at almost the same moment, each one leaves its poison cloud, not just the first.
+* **A tank that breaks no longer empties its neighbour** when the rocket is coming apart. The wrong tank lost its fuel, and then
+broke with a tiny pop.
+* **Pieces that break off a burning rocket go on burning**, and cook off like the rest.
+* **An almost empty tank that breaks no longer blows up the rocket.** A few grams of leftover pentaborane made a full poison cloud and
+set everything on fire. Less than 1 kg in a tank now counts as empty.
+* The title of the exposure panel is no longer cut off.
+* The exposure radius now also shows when you load a save and pause straight away.
+* An error that keeps repeating no longer fills the log.
+
+## \[0.2.3] - 2026-12-17
+
+### Added
+
+* **A PentARA menu**, under Mods in the game's menu bar. Your choices are remembered.
+* **Show pentaborane exposure radius**: draws the danger zone of pentaborane engines, poison clouds and contaminated ground.
+* **Exposure levels** (safe, warning, critical), with warnings on screen and a panel listing exposed kittens.
+* **Special death messages**, about as serious as they should be. About half of all deaths get one, and some depend on what
+did it: the exhaust, a cloud or contaminated ground. They can be switched off.
+* Experimental options, all off to begin with: exhaust danger that follows the plume, lasting contamination after
+explosions, suits that protect, and lifetime exposure.
+* Plans for before and after 1.0 (`docs/PRE-1.0-PLAN.md`, `docs/POST-1.0-PLAN.md`).
+* The test bridge has three new commands: `pop`, `menu` and `camera`.
+
+### Changed
+
+* **Explosions match the fuel.** Pentaborane explodes green and other fuels explode as usual. If both go up together, you get
+both.
+* Poison clouds are sized by the pentaborane released, not by all the propellant.
+* Any fuel mixture containing pentaborane now counts as toxic, ready for more mixtures.
+
+### Bug fixes
+
+* **Capsules, decouplers and empty tanks no longer explode green**, and neither do other vehicles' explosions nearby.
+* A pentaborane tank that breaks off a rocket now pops green. It was emptied a moment too early and popped like an empty one.
+* **Fast time warp can no longer skip a poison cloud.** A cloud that disperses within one warp step still poisons kittens in it.
+* With deaths switched off, exposure stays at its worst level instead of dropping back to zero over and over.
+* Switching off "Leaks catch fire in air" now also puts out fires that are already burning.
+* The limit of 24 poison clouds at once now works.
+* Warnings for several kittens at once are shown as one line, instead of filling the screen.
+* One drawing error no longer switches off PentARA's windows until the game restarts.
+* **Leaks no longer catch fire in air without oxygen**, such as on Venus or Titan.
+
+### Optimisation
+
+* Exploding parts without pentaborane take less checking, and no longer fill the log during a crash.
+* The exposure panel and danger zones do less work per frame, and skip vehicles that are too far away to see.
+* `PentARA.log` no longer grows forever: above 2 MB it starts again, keeping one older file.
+
+## \[0.2.2] - 2026-12-16
+
+### Added
+
+* **Two pentaborane engines: LR91-P Sea and LR91-P Vac.** They use the stock LR91 models, size and mass, with about the
+same thrust, and burn pentaborane + oxygen at a lower specific impulse than the stock hydrogen versions. The stock LR91
+engines are unchanged. They stand in until the PV-1 Verdure is ready.
+* **The green exhaust plume is back**, on both new engines.
+* A description for Borea (`docs/BOREA-DESCRIPTION.md`).
+* The test bridge's `vehicles` command lists what each engine burns.
+
+### Bug fixes
+
+* **The download now contains the mod's code.** The v0.2.1 download was missing `PentARA.dll`, so the hazards (poison,
+leaks and ignition) and the green explosions never ran.
+* **Tank vents, spontaneous ignition and cook-off now work.** The mod never recognised a pentaborane tank, because it
+looked for the fuel's chemical formula in the wrong place. Only engines were recognised, so ruptured tanks did not
+leak, did not catch fire and were not emptied, and a broken-off tank could explode orange instead of green.
+* **Poison no longer follows you into another save.** Clouds, fires and doses stayed behind when a save was loaded, so
+kittens could die, or an undamaged rocket explode, moments after loading.
+* **Nothing happens while the game is paused.** Doses, clouds and the cook-off countdown now follow game time: they stop
+while paused and speed up with time warp.
+* The hazards no longer depend on the interface being drawn, so they should keep working when it is hidden (F2).
+* On a rocket with several kinds of engine, only the pentaborane engines' exhaust is poisonous.
+* The poisoning message can no longer go to the wrong kitten when one name is part of another, such as Kat and Katie.
+* Leaks and fires now use the real air pressure around the vehicle for their effects, instead of always sea level.
+
+### Changed
+
+* Explosion lines in `PentARA.log` now show the real mass of pentaborane and other propellant released, on one line.
+* Each poisoning message is also written to the log.
+
+## \[0.2.1] - 2026-12-16
+
+### Added
+
+* **Test bridge** for running the game from outside it, so an AI agent such as Claude Code can play-test the mod.
+It works through files in `Documents\PentARA\bridge`, not the network. `tools/pentara-mcp/server.py` turns it into
+MCP tools: status, time control and stepping, saves, staging and throttle, tank rupture, explosions, poison clouds,
+doses, live settings, timing of the poison check, and screenshots. Based on KSArmory's bridge. See
+`docs/TEST-BRIDGE.md`.
+* The poison check is timed, and the bridge's `perf` command reports its average and worst cost.
+* Groundwork for **fuel-aware explosions**: each explosion's released fuel (pentaborane and other propellant) is
+measured before the tanks are emptied, and every green explosion now logs why it turned green and what it released.
+The bridge's `fuel` command shows the same. Explosions themselves are unchanged for now.
+* A description for the KSA forums (`docs/FORUM-POST.txt`).
+* The model for the **PV-1 Verdure**, the new pentaborane engine planned for v0.3 (not in the game yet; see `docs/V0.3-PLAN.md`).
+
+### Changed
+
+* **The mod folder, mod id and DLL are now `PentARA`** (they were `OnyxRandomIsh`). Install into
+`mods\PentARA` and delete any old `mods\OnyxRandomIsh` folder.
+* The mod's settings (radius, timings, `DryRun` and so on) can be changed while the game runs, through the bridge.
+* A pentaborane tank failure now runs through one shared method, which the bridge's `rupture` command also uses.
+
+### Removed
+
+* **The placeholder parts:** PentARA Tank 1m, PentARA Engine 1 (PentARA-E-1) and PentARA Engine 1A (PentARA-E-1A),
+with their meshes and textures. They were only stand-ins until a real engine was ready, and Verdure replaces them.
+**Craft that use these parts will lose them**, so remove them from your craft before updating.
+* **The green exhaust plume** (`PentARA_Exhaust`), which only those engines used.
+* The fuel, the reaction, the green explosions and every hazard stay. Until Verdure arrives, the hazards apply to any
+engine that burns the pentaborane + oxygen reaction.
+
+### Known issues
+
+* **Parts with no pentaborane can explode green**, such as the capsule of a pentaborane rocket. The green effect is
+chosen for the whole vehicle, not for what the exploding part holds, and for 8 seconds after a pentaborane vehicle
+is destroyed, every small explosion nearby turns green too. A later update will size the green explosion by the
+pentaborane actually released, and play the normal explosion alongside it for other fuels.
+
+## \[0.2] - 2026-12-12
+
+### Added
+
+* **Toxic clouds.** When a pentaborane vehicle or piece explodes, it leaves a cloud on the ground that poisons EVA
+kittens. Its size follows the propellant released and it disperses over about 60 seconds.
+* **Tank vents.** When a pentaborane tank breaks off a rocket, it vents a smaller cloud (25 m, 90 seconds).
+* **A visible green cloud** leaves a ruptured pentaborane tank.
+* **Green small fires and green pops.** The smaller explosion effects now match the big fireball.
+* **Burning-boron embers**: 500 small yellow-green glowing particles (0.04 to 0.25 m) thrown out of the fireball,
+instead of one big round green fire cloud. This is a test of finer embers and can be changed back to the earlier
+400 larger ones (0.08 to 0.5 m).
+* Ruptured and exploded pentaborane tanks are **emptied**, so a wrecked tank no longer reads full.
+* **Spontaneous ignition.** Pentaborane catches fire on contact with air. When a pentaborane tank ruptures in air, the
+leak ignites with a green fire. Six seconds later the fire has spread through the connected tanks and the whole
+vehicle explodes, unless that tank was the only pentaborane on board. Nothing ignites in space or very thin air,
+where there is no oxygen.
+* The log now shows the release version (`0.2.1`) instead of an internal build number.
+
+### Changed
+
+* **The mod is now called PentARA** (Pentaborane Advanced Rocketry Applications). Only the name players see has changed:
+the mod name, the log prefix and log file, and the explosion ids. Part ids and the mod folder name stay the same, so
+existing craft and saves still load.
+* **Updated every mod file to KSA's new XML data format** (game updates 2026.11.10 and 2026.11.25). Parts, substance,
+reactions, exhaust and explosions now use the new wrapped lists, `Ref` references, `Key`s and `Modify="Patch"`. No
+value in the substance, reaction table or exhaust was changed by the conversion.
+* **The engine is now declared as a pressure-fed rocket**, the engine cycle introduced in 2026.11.25. Its chamber
+pressure (125 bar), mixture ratio (2.0), efficiencies and nozzle shape are the same as before. The gimbal now has the
+20 degrees per second rate limit the stock engines have.
+* **Parts and engines carry the PentARA name:** "PentARA Tank 1m", "PentARA Engine 1" and "PentARA Engine 1A" (the
+engines are named PentARA-E-1 and PentARA-E-1A), and the exhaust template is `PentARA\_Exhaust`. Part ids are
+unchanged.
+* **The code works with the 2026.11.25 game:** an engine's cores moved from `engine.Cores` to
+`engine.Rockets\[].Cores`, which the mod uses to find pentaborane engines.
+* **Building no longer needs a personal path.** The project file reads the game folder from the `KSA\_DIR` setting (or
+`-p:KsaDir=`), and a missing or wrong folder gives one clear message instead of 26 build errors.
+* **Bigger poison clouds from explosions.** The cloud radius is now 30 m plus one metre per square root of the
+propellant released, up to 600 m (it was 15 m, half a metre and 250 m), and clouds last 60 seconds. A full rocket
+now poisons out to about 450 m.
+* **Explosion look, based on how boron actually burns.** A yellow-white ignition flash fading to yellow-green
+(BO2 emission), a dimmer glow, and **pale boric-oxide smoke instead of dark soot**.
+* The big round green ball (a separate fire-cloud particle) is no longer part of the explosion.
+
+### Removed
+
+* The unrelated practice engine ("KittenEngineAssets.xml" and "KittenEngineGameData.xml", a copy of the stock LR91 engine
+from early learning work) is no longer loaded by the mod.
+
+### Optimisation
+
+* The poison check walked the whole system's object list four times on every check (vehicles, kittens, "who is still
+here", and the cook-off search). It now walks it once.
+* The check created new lists and sets (nozzle positions, vehicle list, kitten list, victims, present kittens) on every
+run, four times a second. They are now reused, so it no longer produces garbage.
+* Every vehicle's tanks and engines were searched for pentaborane on every check. A vehicle is now looked at again only
+every 2 seconds, and only vehicles with a pentaborane engine are asked about their nozzles.
+* Nozzle positions are no longer worked out when no kitten is on EVA.
+* The kitten loop is skipped when there is no firing nozzle, no cloud and nobody still recovering.
+* With no pentaborane vehicle, cloud, fire or poisoned kitten, the check now runs once a second instead of four times a
+second.
+* The list of pentaborane vehicles that the explosion patch reads is only rebuilt when it actually changes.
+* The mod's log file was opened, written and closed for every line. It is now opened once and kept open.
+* Each kitten's dose line was logged four times a second. It is now logged once a second.
+* Records of released clouds and of looked-at vehicles for vehicles that no longer exist are cleared every 10 seconds
+instead of piling up.
+
+### Fixed
+
+* A kitten that boarded a vehicle while poisoned kept its dose record for the rest of the session, which also stopped
+the check from ever slowing down. Records of kittens that have left are now removed.
+* Removing a poisoned kitten no longer depends on a game method whose signature changed in the new KSA version.
+* Explosions caused by a crash or structural failure sometimes stayed **orange with black smoke** and left no toxic
+cloud. The mod lost track of which vehicle had exploded. Pentaborane is now recognised from the vehicle's tanks
+as well as its engines, and at the moment the explosion is queued.
+
+## \[0.1.1] - 2026-11-01
+
+### Added
+
+* **Green explosion** for pentaborane vehicles (green flash, smoke, fire cloud and sparks), in
+`OnyxRandomIshExplosions.xml`.
+* **Death message:** poisoned kittens read "was killed by pentaborane poisoning!" instead of "killed in action".
+
+### Changed
+
+* **Toxic exhaust.** A kitten within 5 m of a firing pentaborane nozzle dies at once. Out to 100 m it takes longer
+with distance (2 to 15 seconds), and each kitten has a slightly different tolerance (plus or minus 25%).
+* Kittens are removed through the game's own safe removal queue, which fixes an occasional physics error.
+
+## \[0.1.0a] - 2026-10-31
+
+First public release.
+
+### Added
+
+* **Pentaborane** fuel and the **pentaborane + oxygen** reaction (tables calculated with NASA CEA).
+* Parts: **ORI 1m** tank, **ORI Engine 1A** engine and **ORI Engine 1** (integrated tank and engine).
+* Green exhaust plume.
+* Toxic exhaust: EVA kittens within 50 m of a firing pentaborane nozzle are poisoned. Kittens inside a capsule are
+never affected.
+

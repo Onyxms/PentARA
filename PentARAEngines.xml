@@ -1,0 +1,425 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Assets>
+  <!--The pentaborane engines: LR91-P Sea and LR91-P Vac. They are new parts, so the stock LR91 engines are unchanged.
+      The models, colliders and turbopump come from the game's own LR91 by reference (no game files are copied), and the
+      size, chamber pressure, nozzle and mass match it: the same engine, rebuilt for pentaborane.
+      What differs from the stock engines:
+        Reaction             Pentaborane + oxygen, at a mixture ratio of 2.1.
+        ExpansionEfficiency  0.95 instead of 1. An estimate: boron oxide condenses in the nozzle, which the game does
+                             not model, and real tests found it hurt performance.
+        TurbineInletTemperature, TurbomachineryEfficiency
+                             The game only runs gas generators fuel-rich, and the coolest mixture in the pentaborane
+                             table burns at about 2000 K, far too hot for a real turbine. The temperature is declared as
+                             it is, and the efficiency is halved (0.21 instead of 0.42), so the turbine uses about as
+                             much gas as one at the stock engines' 1000 K would.
+        VolumetricExhaust    PentARA's green plume (OnyxRandomIshExhaust.xml).-->
+
+  <!--Sea level: high pressure, short nozzle-->
+  <SubPart Id="PentARA_Subpart_LR91PSeaChamber">
+    <Components>
+      <PartModelDynamic Key="PentARA_Subpart_LR91PSeaChamber_Model">
+        <Mesh Ref="CorePropulsionA_Subpart_EngineAMedBoostAssembly" />
+        <Material Ref="CorePropulsionA_Material" />
+      </PartModelDynamic>
+      <MeshView>
+        <Mesh Ref="CorePropulsionA_Subpart_EngineAMedBoostAssembly_VM" />
+      </MeshView>
+      <Collider Key="Collider1">
+        <Colliders>
+          <ConvexHull Key="ConvexHullCollider1">
+            <LocationAsmb X="-0.1285" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <Mesh Ref="_ColMesh_CorePropulsionA_Subpart_EngineAMedBoostAssembly_1" />
+          </ConvexHull>
+        </Colliders>
+      </Collider>
+    </Components>
+    <RocketCores>
+      <Combustor Key="ThrustChamber">
+        <FeedsFroms>
+          <FeedsFrom FromParent="true" />
+        </FeedsFroms>
+        <Reaction Ref="Pentaborane">
+          <MixtureRatio>2.1</MixtureRatio>
+        </Reaction>
+        <MaxPressure Bar="150" />
+        <ThermalEfficiency Value="1" />
+      </Combustor>
+    </RocketCores>
+    <RocketNozzles>
+      <DeLavalNozzle Key="Nozzle">
+        <ExitDiameter M="2.5" />
+        <FxExitDiameter M="0.98334" />
+        <AreaRatio Value="21" />
+        <FlowEfficiency Value="1" />
+        <ExpansionEfficiency Value="0.95" />
+        <ExhaustLocation X="-0.896623" Y="0.0" Z="0.0" />
+        <ExhaustDirection X="-1" Y="0" Z="0" />
+        <ReactionPlumes>
+          <ReactionPlume Default="true">
+            <VolumetricExhaust Ref="PentARA_Exhaust" />
+          </ReactionPlume>
+        </ReactionPlumes>
+        <SoundEvent Ref="DefaultEngineSoundBehavior" Action="On" />
+      </DeLavalNozzle>
+    </RocketNozzles>
+  </SubPart>
+
+  <Part Id="PentARA_Prefab_LR91PSea" DisplayName="LR91-P Sea">
+    <SubParts>
+      <SubPart Key="CorePropulsionA_Subpart_EngineA1WBase1" Ref="CorePropulsionA_Subpart_EngineA1WBase">
+        <Transform>
+          <Position X="0.9278" Y="-0.0966" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="FlexiPipe_EndNode3" Ref="FlexiPipe_EndNode">
+        <Transform>
+          <Position X="0.5642" Y="-0.2725" Z="-0.325" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="FlexiPipe_StartNode3" Ref="FlexiPipe_StartNode">
+        <Transform>
+          <Position X="0.5235" Y="-0.2606" Z="-0.2733" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="CorePropulsionA_Subpart_EngineAActuatorShaft3" Ref="CorePropulsionA_Subpart_EngineAActuatorShaft">
+        <Transform>
+          <Position X="0.6054" Z="-0.3714" />
+          <Rotation Y="0.3491" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="CorePropulsionA_Subpart_EngineAActuatorHousing3" Ref="CorePropulsionA_Subpart_EngineAActuatorHousing">
+        <Transform>
+          <Position X="0.9553" Z="-0.4989" />
+          <Rotation Y="0.3491" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="CorePropulsionA_Subpart_EngineAActuatorShaft4" Ref="CorePropulsionA_Subpart_EngineAActuatorShaft">
+        <Transform>
+          <Position X="0.6054" Y="0.3714" />
+          <Rotation X="1.5708" Z="0.3491" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="CorePropulsionA_Subpart_EngineAActuatorHousing4" Ref="CorePropulsionA_Subpart_EngineAActuatorHousing">
+        <Transform>
+          <Position X="0.9553" Y="0.4989" />
+          <Rotation X="1.5708" Z="0.3491" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="FlexiPipe_StartNode4" Ref="FlexiPipe_StartNode">
+        <Transform>
+          <Position X="0.4955" Y="0.2391" Z="0.3007" />
+          <Rotation X="-3.0107" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="FlexiPipe_EndNode4" Ref="FlexiPipe_EndNode">
+        <Transform>
+          <Position X="0.5004" Y="0.1999" Z="0.4181" />
+          <Rotation X="-3.0107" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="Chamber" Ref="PentARA_Subpart_LR91PSeaChamber">
+        <Transform>
+          <Position X="-0.0124" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="CorePropulsionA_Subpart_EngineATurbopumpFrame2" Ref="CorePropulsionA_Subpart_EngineATurbopumpFrame">
+        <Transform>
+          <Position X="0.3085" Y="-0.5502" Z="-0.0407" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="TurbineExhaust" Ref="CorePropulsionA_Subpart_EngineATurbopumpNozzle">
+        <Transform>
+          <Position X="0.1157" Y="-0.6803" Z="-0.4174" />
+          <Rotation X="-0.5236" />
+        </Transform>
+      </SubPart>
+    </SubParts>
+    <EditorTags>
+      <EditorTag Ref="Engines" />
+    </EditorTags>
+    <Diameters>
+      <Diameter M="1" />
+    </Diameters>
+    <RocketEngineControllers>
+      <RocketEngineController Key="LR91-P">
+        <Rockets>
+          <Rocket KeyRef="Engine" />
+        </Rockets>
+      </RocketEngineController>
+    </RocketEngineControllers>
+    <ConsumerFeedWirings>
+      <ConsumerFeedWiring SubPart="Chamber" KeyRef="ThrustChamber">
+        <FeedsFroms>
+          <FeedsFrom>
+            <Connector KeyRef="_connector1" />
+          </FeedsFrom>
+        </FeedsFroms>
+      </ConsumerFeedWiring>
+    </ConsumerFeedWirings>
+    <Rockets>
+      <GasGeneratorRocket Key="Engine">
+        <Core SubPart="Chamber" KeyRef="ThrustChamber" />
+        <Nozzles>
+          <Nozzle SubPart="Chamber" KeyRef="Nozzle" />
+        </Nozzles>
+        <GasGenerator KeyRef="GasGenerator" />
+        <TurbineExhaustNozzles>
+          <Nozzle SubPart="TurbineExhaust" KeyRef="TurbineExhaustNozzle" />
+        </TurbineExhaustNozzles>
+        <TurbomachineryEfficiency Value="0.21" />
+        <TurbineInletTemperature K="2020" />
+        <MinimumThrottle Value="0.2" />
+      </GasGeneratorRocket>
+    </Rockets>
+    <RocketCores>
+      <GasGenerator Key="GasGenerator">
+        <FeedsFroms>
+          <FeedsFrom>
+            <Connector KeyRef="_connector1" />
+          </FeedsFrom>
+        </FeedsFroms>
+      </GasGenerator>
+    </RocketCores>
+    <Gimbals>
+      <Gimbal Key="Chamber">
+        <SubPart KeyRef="Chamber" />
+        <Transform>
+          <Position X="0.8257" />
+        </Transform>
+        <MaxAngleY Degrees="5" />
+        <MaxAngleZ Degrees="5" />
+        <ConstrainToCircle Value="false" />
+        <MaxSlewRate DegreesPerSecond="10" />
+      </Gimbal>
+      <Gimbal Key="TurbineExhaust">
+        <SubPart KeyRef="TurbineExhaust" />
+        <Transform>
+          <Position X="0.1156" Y="-0.0001" Z="0.0968" />
+          <Rotation X="-1.5708" />
+        </Transform>
+        <MaxAngleY Degrees="70" />
+        <MaxSlewRate DegreesPerSecond="90" />
+      </Gimbal>
+    </Gimbals>
+    <Connectors>
+      <Connector Key="_connector1">
+        <Transform>
+          <Position X="1.17" />
+        </Transform>
+        <Capabilities>BulkFluid</Capabilities>
+      </Connector>
+    </Connectors>
+    <InertMasses>
+      <SolidSphereMass>
+        <Mass Kg="1500" />
+        <Radius M="0.25" />
+      </SolidSphereMass>
+    </InertMasses>
+  </Part>
+
+  <!--Vacuum: lower pressure, large nozzle-->
+  <SubPart Id="PentARA_Subpart_LR91PVacChamber">
+    <Components>
+      <PartModelDynamic Key="PentARA_Subpart_LR91PVacChamber_Model">
+        <Mesh Ref="CorePropulsionA_Subpart_EngineALargeVacAssembly" />
+        <Material Ref="CorePropulsionA_Material" />
+      </PartModelDynamic>
+      <MeshView>
+        <Mesh Ref="CorePropulsionA_Subpart_EngineALargeVacAssembly_VM" />
+      </MeshView>
+      <Collider Key="Collider1">
+        <Colliders>
+          <ConvexHull Key="ConvexHullCollider1">
+            <LocationAsmb X="-0.1356" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <Mesh Ref="_ColMesh_CorePropulsionA_Subpart_EngineALargeVacAssembly_1" />
+          </ConvexHull>
+        </Colliders>
+      </Collider>
+    </Components>
+    <RocketCores>
+      <Combustor Key="ThrustChamber">
+        <FeedsFroms>
+          <FeedsFrom FromParent="true" />
+        </FeedsFroms>
+        <Reaction Ref="Pentaborane">
+          <MixtureRatio>2.1</MixtureRatio>
+        </Reaction>
+        <MaxPressure Bar="49" />
+        <ThermalEfficiency Value="1" />
+      </Combustor>
+    </RocketCores>
+    <RocketNozzles>
+      <DeLavalNozzle Key="Nozzle">
+        <ExitDiameter M="2.5" />
+        <FxExitDiameter M="1.439" />
+        <AreaRatio Value="49" />
+        <FlowEfficiency Value="1" />
+        <ExpansionEfficiency Value="0.95" />
+        <ExhaustLocation X="-1.23" Y="0.0" Z="0.0" />
+        <ExhaustDirection X="-1" Y="0" Z="0" />
+        <ReactionPlumes>
+          <ReactionPlume Default="true">
+            <VolumetricExhaust Ref="PentARA_Exhaust" />
+          </ReactionPlume>
+        </ReactionPlumes>
+        <SoundEvent Ref="DefaultEngineSoundBehavior" Action="On" />
+      </DeLavalNozzle>
+    </RocketNozzles>
+  </SubPart>
+
+  <Part Id="PentARA_Prefab_LR91PVac" DisplayName="LR91-P Vac">
+    <SubParts>
+      <SubPart Key="CorePropulsionA_Subpart_EngineA1WBase2" Ref="CorePropulsionA_Subpart_EngineA1WBase">
+        <Transform>
+          <Position X="0.9278" Y="-0.0966" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="FlexiPipe_EndNode3" Ref="FlexiPipe_EndNode">
+        <Transform>
+          <Position X="0.5642" Y="-0.2725" Z="-0.325" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="FlexiPipe_StartNode3" Ref="FlexiPipe_StartNode">
+        <Transform>
+          <Position X="0.4669" Y="-0.2611" Z="-0.2726" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="FlexiPipe_StartNode4" Ref="FlexiPipe_StartNode">
+        <Transform>
+          <Position X="0.4385" Y="0.2391" Z="0.3007" />
+          <Rotation X="-3.0107" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="FlexiPipe_EndNode4" Ref="FlexiPipe_EndNode">
+        <Transform>
+          <Position X="0.5004" Y="0.1999" Z="0.4181" />
+          <Rotation X="-3.0107" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="CorePropulsionA_Subpart_EngineAActuatorHousing6" Ref="CorePropulsionA_Subpart_EngineAActuatorHousing">
+        <Transform>
+          <Position X="0.9644" Y="0.4789" />
+          <Rotation X="1.5708" Z="0.5236" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="CorePropulsionA_Subpart_EngineAActuatorHousing5" Ref="CorePropulsionA_Subpart_EngineAActuatorHousing">
+        <Transform>
+          <Position X="0.9644" Z="-0.4789" />
+          <Rotation Y="0.5236" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="CorePropulsionA_Subpart_EngineAActuatorShaft5" Ref="CorePropulsionA_Subpart_EngineAActuatorShaft">
+        <Transform>
+          <Position X="0.7521" Z="-0.3549" />
+          <Rotation Y="0.5236" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="CorePropulsionA_Subpart_EngineAActuatorShaft6" Ref="CorePropulsionA_Subpart_EngineAActuatorShaft">
+        <Transform>
+          <Position X="0.7521" Y="0.3549" />
+          <Rotation X="1.5708" Z="0.5236" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="Chamber" Ref="PentARA_Subpart_LR91PVacChamber">
+        <Transform>
+          <Position X="-0.3442" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="CorePropulsionA_Subpart_EngineATurbopumpFrame3" Ref="CorePropulsionA_Subpart_EngineATurbopumpFrame">
+        <Transform>
+          <Position X="0.3085" Y="-0.5502" Z="-0.0407" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="TurbineExhaust" Ref="CorePropulsionA_Subpart_EngineATurbopumpNozzle">
+        <Transform>
+          <Position X="0.1157" Y="-0.6803" Z="-0.4174" />
+          <Rotation X="-0.5236" />
+        </Transform>
+      </SubPart>
+    </SubParts>
+    <EditorTags>
+      <EditorTag Ref="Engines" />
+    </EditorTags>
+    <Diameters>
+      <Diameter M="1" />
+    </Diameters>
+    <RocketEngineControllers>
+      <RocketEngineController Key="LR91-P">
+        <Rockets>
+          <Rocket KeyRef="Engine" />
+        </Rockets>
+      </RocketEngineController>
+    </RocketEngineControllers>
+    <ConsumerFeedWirings>
+      <ConsumerFeedWiring SubPart="Chamber" KeyRef="ThrustChamber">
+        <FeedsFroms>
+          <FeedsFrom>
+            <Connector KeyRef="_connector1" />
+          </FeedsFrom>
+        </FeedsFroms>
+      </ConsumerFeedWiring>
+    </ConsumerFeedWirings>
+    <Rockets>
+      <GasGeneratorRocket Key="Engine">
+        <Core SubPart="Chamber" KeyRef="ThrustChamber" />
+        <Nozzles>
+          <Nozzle SubPart="Chamber" KeyRef="Nozzle" />
+        </Nozzles>
+        <GasGenerator KeyRef="GasGenerator" />
+        <TurbineExhaustNozzles>
+          <Nozzle SubPart="TurbineExhaust" KeyRef="TurbineExhaustNozzle" />
+        </TurbineExhaustNozzles>
+        <TurbomachineryEfficiency Value="0.21" />
+        <TurbineInletTemperature K="1980" />
+        <MinimumThrottle Value="0.1" />
+      </GasGeneratorRocket>
+    </Rockets>
+    <RocketCores>
+      <GasGenerator Key="GasGenerator">
+        <FeedsFroms>
+          <FeedsFrom>
+            <Connector KeyRef="_connector1" />
+          </FeedsFrom>
+        </FeedsFroms>
+      </GasGenerator>
+    </RocketCores>
+    <Gimbals>
+      <Gimbal Key="Chamber">
+        <SubPart KeyRef="Chamber" />
+        <Transform>
+          <Position X="1.1575" />
+        </Transform>
+        <MaxAngleY Degrees="2" />
+        <MaxAngleZ Degrees="2" />
+        <ConstrainToCircle Value="false" />
+        <MaxSlewRate DegreesPerSecond="4" />
+      </Gimbal>
+      <Gimbal Key="TurbineExhaust">
+        <SubPart KeyRef="TurbineExhaust" />
+        <Transform>
+          <Position X="0.1156" Y="-0.0001" Z="0.0968" />
+          <Rotation X="-1.5708" />
+        </Transform>
+        <MaxAngleY Degrees="70" />
+        <MaxSlewRate DegreesPerSecond="90" />
+      </Gimbal>
+    </Gimbals>
+    <Connectors>
+      <Connector Key="_connector1">
+        <Transform>
+          <Position X="1.17" />
+        </Transform>
+        <Capabilities>BulkFluid</Capabilities>
+      </Connector>
+    </Connectors>
+    <InertMasses>
+      <SolidSphereMass>
+        <Mass Kg="200" />
+        <Radius M="0.25" />
+      </SolidSphereMass>
+    </InertMasses>
+  </Part>
+
+</Assets>

@@ -1,0 +1,144 @@
+# PentARA
+
+**Pentaborane Advanced Rocketry Applications**, a mod for **Kitten Space Agency (KSA)** that adds
+**pentaborane rocket fuel** and engines to burn it.
+
+Pentaborane (B5H9) was a real, high-energy rocket fuel investigated in the 1950s. It is also extremely toxic and
+catches fire on its own in air, and this mod takes both seriously. Kittens who stand too close to a firing
+pentaborane engine, or walk into the cloud left by a wreck, will not survive.
+
+## What it adds
+
+- **Pentaborane**, a new storable liquid fuel, with thermal properties based on published data.
+- **Pentaborane + oxygen**, a new propellant mixture. Its chamber temperature, gamma and molar-mass tables were
+  calculated with NASA's CEA equilibrium code across the same mixture-ratio and pressure grid the stock reactions
+  use. Stoichiometric O/F is about 3.04, and the default mixture ratio is 2.0.
+- **LR91-P Sea** and **LR91-P Vac**, two pentaborane engines with a green plume. They use the game's own LR91 models and
+  have the same size, mass and about the same thrust, but burn pentaborane + oxygen. The stock LR91 engines are unchanged.
+  The "P" is for pentaborane. Fit one to a stock fuel tank and the tank offers "Pentaborane + Oxygen".
+
+  | Engine | Thrust (vacuum) | Specific impulse (vacuum) | Specific impulse (sea level) |
+  | --- | --- | --- | --- |
+  | LR91-P Sea | 6,442 kN | 351 s | 324 s |
+  | LR91-P Vac | 940 kN | 360 s | 274 s |
+
+  These are for the main nozzle. The stock hydrogen versions reach 433 s and 445 s in vacuum, but pentaborane is far
+  denser than liquid hydrogen, so the same tanks hold much more of it.
+- **PV-1 Verdure**, PentARA's own engine with its own model, is planned for v0.3. The LR91-P engines stand in until then.
+- **Explosions that match the fuel**: pentaborane explodes green, other fuels explode as usual, and a part with no fuel in
+  it is never green. The green one is a yellow-white flash fading to yellow-green, burning-boron embers and pale boric-oxide
+  smoke instead of dark soot.
+- The hazards below, which need StarMap.
+
+## Hazards
+
+These need StarMap (see Requirements). Only **EVA kittens** are affected. Kittens seated inside any crewed
+part are never touched, so capsules from other mods are safe.
+
+- **Toxic exhaust.** A kitten within 5 m of a firing pentaborane nozzle dies at once. Out to 100 m, the dose
+  builds up more slowly with distance (2 to 15 seconds to kill), and each kitten is slightly tougher or weaker
+  (plus or minus 25%). Away from the exhaust, the dose wears off.
+- **Toxic clouds.** When a pentaborane vehicle or part explodes, it leaves a poison cloud on the ground. Its
+  size follows the pentaborane released (30 m up to 600 m; a large rocket reaches about 500 m), and it disperses
+  over about 60 seconds.
+- **Broken tanks.** A pentaborane tank that breaks vents a small green cloud (25 m, 90 seconds) and is emptied. In air, a
+  tank with more than 100 kg of pentaborane also goes up in a green fireball, with a poison cloud to match.
+- **Spontaneous ignition.** When a pentaborane tank breaks in air, the leak catches fire. Six seconds later
+  the fire has spread through the connected tanks and the whole vehicle explodes, unless it has no pentaborane left.
+  Leaks do not catch fire in space, in very thin air, or where the air has no oxygen. A tank with a lot of fuel and oxygen
+  in it still explodes there, as any other fuel tank does.
+
+Poisoned kittens are removed through the game's own crew-kill path: about half the time the alert
+reads "was killed by pentaborane poisoning!", and otherwise something less serious, depending on what got them. The roster
+marks them as lost. Before it gets that far, you get a warning on screen, and a small panel lists every exposed kitten as
+safe, warning or critical.
+
+## Settings
+
+In game, open **Mods > PentARA**. Your choices are remembered.
+
+- **Display:** show the exposure radius (green around an idle pentaborane engine, red while it fires, plus poison clouds),
+  the exposure panel, warnings, and the special death messages.
+- **Hazards:** whether kittens can die, leaks catch fire, ruptured tanks empty, and explosions match the fuel, and how far
+  the exhaust is poisonous.
+
+Features that are not finished are only in development versions, built with `-p:Dev=true` (see below).
+
+The menu needs a StarMap version that has a Mods menu (tested with 0.5.4). Without it, the mod uses its normal settings.
+
+## Requirements
+
+- Kitten Space Agency, game update **2026.12.7 or later**.
+- **StarMap** (the code mod loader), needed for the hazards. The fuel and explosions are plain data
+  and work without it, but nothing will poison or ignite.
+
+## Installation
+
+**With Borea:** find PentARA in the mod list and install it. It may be marked as "testing" for now.
+
+**By hand:**
+
+1. Download the `PentARA` zip from the [latest release](https://github.com/Onyxms/PentARA/releases) and unzip it. Do not
+   use Code, then Download ZIP: that is the source code, without the built mod.
+2. The unzipped folder must be called `PentARA`, because the mod is identified by its folder name. If you had an older
+   version installed as `OnyxRandomIsh`, delete that folder first, so the game does not load the mod twice. Craft built
+   with the old placeholder parts will not load them any more.
+3. Move it to your KSA mods folder:
+
+   ```
+   Documents\My Games\Kitten Space Agency\mods\PentARA
+   ```
+
+4. Make sure the folder contains `mod.toml`, the `.xml` files, `PentARA.dll` and `PentARA.deps.json`.
+5. Enable the mod the same way as your other mods, and start the game through StarMap.
+
+## Building from source
+
+The code lives in the `ORI Code` folder.
+
+1. Install the **.NET 10 SDK**.
+2. Tell the build where your game is (the folder that holds `KSA.dll`). Either set it once, then open a new
+   terminal:
+
+   ```
+   setx KSA_DIR "C:\Path\To\Kitten Space Agency"
+   ```
+
+   or pass it for a single build with `-p:KsaDir="C:\Path\To\Kitten Space Agency"`.
+3. In the `ORI Code` folder, run:
+
+   ```
+   dotnet build PentARA.csproj -c Release
+   ```
+
+   Add `-p:Dev=true` for a development version, which has an extra **Experimental** part in the menu.
+
+4. Copy `PentARA.dll` and `PentARA.deps.json` from `ORI Code/bin/Release/net10.0/` into the mod folder
+   (with the game closed).
+
+The mod writes a log to `PentARA.log` in your Documents folder. Its first line shows the version
+(`mod class initialised (v0.2.4, ...)`), which is a quick way to check that the code is running.
+
+## Test bridge (for testing with an AI agent)
+
+The mod includes a small **test bridge**, so an agent such as Claude Code can run the game: pause and step time, load
+saves, stage and throttle, rupture a tank, blow a vehicle up, place a poison cloud, read every kitten's dose, time
+the poison check, and take screenshots. The idea comes from [KSArmory](https://github.com/LaurensDeV/KSArmory).
+
+It works through files in `Documents\PentARA\bridge`, not the network, and does nothing until something writes a
+command there. `tools/pentara-mcp/server.py` turns it into MCP tools. See [docs/TEST-BRIDGE.md](docs/TEST-BRIDGE.md).
+
+## Known limitations
+
+- When pentaborane and another fuel explode together, the normal fireball hides the green one. Only the sparks show both.
+- Only a tank that ruptures or explodes leaks. There are no slow leaks from damaged but intact tanks.
+- The exhaust danger zone is a plain sphere around each nozzle.
+- Clouds sit where they were released. They do not drift with the wind or spread downhill.
+- The LR91-P engines' turbine runs at about 2000 K, hotter than a real one could. The game only runs gas generators
+  fuel-rich, and that is the coolest the pentaborane tables go. Their efficiency is lowered to make up for it.
+- The combustion tables are ideal-equilibrium chamber values, like the stock ones. The game format has no place
+  for condensed boron oxide, so real-world losses from it are not modelled.
+
+## License
+
+[MIT](LICENSE)
