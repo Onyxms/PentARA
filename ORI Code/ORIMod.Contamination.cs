@@ -85,7 +85,7 @@ public partial class Mod
     // ---------------------------------------------------------------- kept with the save
 
     private sealed record SavedSite(string Body, double X, double Y, double Z, double Radius, double Born);
-    private sealed record SavedState(int Format, List<SavedSite> Sites, Dictionary<string, double> LifetimeDoses);
+    private sealed record SavedState(int Format, List<SavedSite> Sites, Dictionary<string, double> LifetimeDoses, List<string>? Wreckage = null, List<string>? Dropped = null);
 
     private static string? _loadedSaveFolder;   // set just before the game applies a save, read by ForgetWorld
 
@@ -102,17 +102,25 @@ public partial class Mod
         {
             var folder = __instance.Directory?.FullName;
             if (folder == null || !Directory.Exists(folder)) return;
+            List<string> wreckage = NamesOf(_wreckage), dropped = NamesOf(_dropped);
             SavedState state;
             lock (_sites)
                 state = new SavedState(1,
                     _sites.Select(s => new SavedSite(s.Parent.Id, s.PosCcf.X, s.PosCcf.Y, s.PosCcf.Z, s.Radius, s.Born)).ToList(),
-                    new Dictionary<string, double>(_lifetime));
+                    new Dictionary<string, double>(_lifetime), wreckage, dropped);
             var path = Path.Combine(folder, SidecarName);
-            if (state.Sites.Count == 0 && state.LifetimeDoses.Count == 0) { File.Delete(path); return; }   // nothing to keep
+            if (state.Sites.Count == 0 && state.LifetimeDoses.Count == 0 && wreckage.Count == 0 && dropped.Count == 0) { File.Delete(path); return; }   // nothing to keep
             File.WriteAllText(path, JsonSerializer.Serialize(state, BridgeJson));
-            Log($"saved {state.Sites.Count} contaminated site(s) and {state.LifetimeDoses.Count} exposure record(s) with '{__instance.Id}'");
+            Log($"saved {state.Sites.Count} contaminated site(s), {state.LifetimeDoses.Count} exposure record(s) and {wreckage.Count} broken-off piece(s) with '{__instance.Id}'");
         }
         catch (Exception e) { Log($"could not add to the save: {e.Message}"); }
+    }
+
+    private static void RememberNamed(HashSet<Vehicle> list, List<string>? names)
+    {
+        if (names is not { Count: > 0 }) return;
+        var wanted = new HashSet<string>(names);
+        foreach (var a in Universe.CurrentSystem!.All.UnsafeAsList()) if (a is Vehicle v && wanted.Contains(v.Id)) Remember(list, v);
     }
 
     private static void SaveApplyPrefix(UncompressedSave __instance) => _loadedSaveFolder = __instance.Directory?.FullName;
@@ -133,6 +141,8 @@ public partial class Mod
                 foreach (var s in state.Sites ?? new())
                     if (bodies.TryGetValue(s.Body, out var body) && _sites.Count < MaxSites)
                         _sites.Add(new Site { Parent = body, PosCcf = new double3(s.X, s.Y, s.Z), Radius = s.Radius, Born = s.Born });
+            RememberNamed(_wreckage, state.Wreckage);
+            RememberNamed(_dropped, state.Dropped);
             foreach (var kv in state.LifetimeDoses ?? new()) _lifetime[kv.Key] = kv.Value;
             Log($"loaded {_sites.Count} contaminated site(s) and {_lifetime.Count} exposure record(s)");
         }

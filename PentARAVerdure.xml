@@ -1,0 +1,263 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Assets>
+  <!--PV-1 Verdure: PentARA's own pentaborane engine, modelled and textured by Onyx. A sea level engine, about as wide and
+      as strong as the LR91-P Sea.
+
+      Model and textures: made from Meshes/PentARA_Verdure.glb (the Blender export) by tools/engine-bake, which repacks the
+      15 materials into one texture set and makes it 1.6 times as big. Run it again after changing the model.
+
+      Where the numbers come from:
+        Reaction             Pentaborane + oxygen at 2.1, like the LR91-P engines, from the CEA tables.
+        MaxPressure          120 bar. An engine with a turbopump, a little below the LR91-P Sea's 150.
+        AreaRatio            16, a sea level nozzle.
+        FxExitDiameter       0.98 m, the bell as modelled (0.61 m) times 1.6. The same as the LR91 Sea.
+        ExitDiameter         2.48 m. The game's own engines count as about 2.54 times as wide as they are drawn (the LR91 Sea is
+                             drawn 0.98 m wide and counts as 2.5 m), so the Verdure follows the same scale.
+        Mass                 1470 kg: the same thrust to weight as the LR91 Sea.
+        ExpansionEfficiency, TurbineInletTemperature, TurbomachineryEfficiency
+                             As explained in PentARAEngines.xml.-->
+  <MeshAtlas Id="PentARA_Atlas_Verdure" Path="Meshes/PentARA_Verdure_Game.glb" />
+  <MeshAtlas Id="PentARA_Atlas_VerdureRing" Path="Meshes/PentARA_Verdure_Ring.glb" />
+  <MeshAtlas Id="PentARA_Atlas_VerdurePipes" Path="Meshes/PentARA_Verdure_Pipes.glb" />
+  <Texture Id="PentARA_Verdure_Diffuse" Path="Textures/PentARA_Subpart_Verdure_Diffuse.png" Category="Vessel" />
+  <Texture Id="PentARA_Verdure_Normal" Path="Textures/PentARA_Subpart_Verdure_Normal.png" Category="Vessel" />
+  <Texture Id="PentARA_Verdure_PBR" Path="Textures/PentARA_Subpart_Verdure_PBR.png" Category="Vessel" />
+  <PbrMaterial Id="PentARA_Verdure_Material">
+    <Diffuse Ref="PentARA_Verdure_Diffuse" />
+    <Normal Ref="PentARA_Verdure_Normal" />
+    <AoRoughMetal Ref="PentARA_Verdure_PBR" />
+  </PbrMaterial>
+
+  <SubPart Id="PentARA_Subpart_Verdure">
+    <Components>
+      <PartModelDynamic Key="PentARA_Subpart_Verdure_Model">
+        <Mesh Ref="PentARA_Subpart_Verdure" />
+        <Material Ref="PentARA_Verdure_Material" />
+      </PartModelDynamic>
+      <MeshView>
+        <Mesh Ref="PentARA_Subpart_Verdure" />
+      </MeshView>
+      <Collider Key="Collider1">
+        <Colliders>
+          <!--bell, chamber and turbopump-->
+          <Cylinder Key="CylinderCollider1">
+            <LocationAsmb X="0.24" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="-1.5708" />
+            <LengthY M="0.48" />
+            <Radius M="0.48" />
+          </Cylinder>
+          <Cylinder Key="CylinderCollider2">
+            <LocationAsmb X="1.12" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="-1.5708" />
+            <LengthY M="1.28" />
+            <Radius M="0.24" />
+          </Cylinder>
+          <Sphere Key="SphereCollider1">
+            <LocationAsmb X="1.472" Y="0.432" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="-1.5708" />
+            <Radius M="0.16" />
+          </Sphere>
+        </Colliders>
+      </Collider>
+    </Components>
+    <RocketCores>
+      <Combustor Key="ThrustChamber">
+        <FeedsFroms>
+          <FeedsFrom FromParent="true" />
+        </FeedsFroms>
+        <Reaction Ref="Pentaborane">
+          <MixtureRatio>2.1</MixtureRatio>
+        </Reaction>
+        <MaxPressure Bar="120" />
+        <ThermalEfficiency Value="1" />
+      </Combustor>
+    </RocketCores>
+    <RocketNozzles>
+      <DeLavalNozzle Key="Nozzle">
+        <ExitDiameter M="2.48" />
+        <FxExitDiameter M="0.98" />
+        <AreaRatio Value="16" />
+        <FlowEfficiency Value="1" />
+        <ExpansionEfficiency Value="0.95" />
+        <ExhaustLocation X="0.008" Y="0.0" Z="0.0" />
+        <ExhaustDirection X="-1" Y="0" Z="0" />
+        <ReactionPlumes>
+          <ReactionPlume Default="true">
+            <VolumetricExhaust Ref="PentARA_Exhaust" />
+          </ReactionPlume>
+        </ReactionPlumes>
+        <SoundEvent Ref="DefaultEngineSoundBehavior" Action="On" />
+      </DeLavalNozzle>
+      <!--The turbine's gas goes down the pipe into the bell and leaves through it, so it has no plume of its own to see-->
+      <TurbineExhaustNozzle Key="TurbineExhaustNozzle">
+        <FxExitDiameter Cm="8" />
+        <ExhaustLocation X="0.48" Y="0.0" Z="0.0" />
+        <ExhaustDirection X="-1" Y="0" Z="0" />
+        <ReactionPlumes>
+          <ReactionPlume Default="true">
+            <VolumetricExhaust Ref="EngineAAuxiliary" />
+          </ReactionPlume>
+        </ReactionPlumes>
+      </TurbineExhaustNozzle>
+    </RocketNozzles>
+  </SubPart>
+
+  <!--The optional mounting ring, made by tools/verdure-parts. It stays still while the engine swings inside it, and
+      like the pipes it uses the game's own material of the engine mounts, so that they match.-->
+  <SubPart Id="PentARA_Subpart_VerdureRing">
+    <Components>
+      <PartModel Key="PentARA_Subpart_VerdureRing_Model">
+        <Mesh Ref="PentARA_Subpart_VerdureRing" />
+        <Material Ref="CoreStructuralA_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="PentARA_Subpart_VerdureRing" />
+      </MeshView>
+    </Components>
+  </SubPart>
+
+  <!--Four pipes and a plate that goes inside a fuel tank, also made by tools/verdure-parts. They stay still while the engine swings under them.-->
+  <SubPart Id="PentARA_Subpart_VerdurePipes">
+    <Components>
+      <PartModel Key="PentARA_Subpart_VerdurePipes_Model">
+        <Mesh Ref="PentARA_Subpart_VerdurePipes" />
+        <Material Ref="CoreStructuralA_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="PentARA_Subpart_VerdurePipes" />
+      </MeshView>
+    </Components>
+  </SubPart>
+
+  <Part Id="PentARA_Prefab_Verdure" DisplayName="PV-1 Verdure">
+    <SubParts>
+      <SubPart Key="Engine" Ref="PentARA_Subpart_Verdure" />
+    </SubParts>
+    <!--Switched with the arrows in the engine's own window in the vehicle editor-->
+    <Variants>
+      <Part Ref="PentARA_Prefab_Verdure" />
+      <Part Ref="PentARA_Prefab_VerdureRing" />
+      <Part Ref="PentARA_Prefab_VerdurePipes" />
+      <Part Ref="PentARA_Prefab_VerdurePipes3m" />
+    </Variants>
+    <EditorTags>
+      <EditorTag Ref="Engines" />
+    </EditorTags>
+    <Diameters>
+      <Diameter M="1" />
+    </Diameters>
+    <RocketEngineControllers>
+      <RocketEngineController Key="PV-1">
+        <Rockets>
+          <Rocket KeyRef="Rocket" />
+        </Rockets>
+      </RocketEngineController>
+    </RocketEngineControllers>
+    <ConsumerFeedWirings>
+      <ConsumerFeedWiring SubPart="Engine" KeyRef="ThrustChamber">
+        <FeedsFroms>
+          <FeedsFrom>
+            <Connector KeyRef="_connector1" />
+          </FeedsFrom>
+        </FeedsFroms>
+      </ConsumerFeedWiring>
+    </ConsumerFeedWirings>
+    <Rockets>
+      <GasGeneratorRocket Key="Rocket">
+        <Core SubPart="Engine" KeyRef="ThrustChamber" />
+        <Nozzles>
+          <Nozzle SubPart="Engine" KeyRef="Nozzle" />
+        </Nozzles>
+        <GasGenerator KeyRef="GasGenerator" />
+        <TurbineExhaustNozzles>
+          <Nozzle SubPart="Engine" KeyRef="TurbineExhaustNozzle" />
+        </TurbineExhaustNozzles>
+        <TurbomachineryEfficiency Value="0.21" />
+        <TurbineInletTemperature K="2020" />
+        <MinimumThrottle Value="0.2" />
+      </GasGeneratorRocket>
+    </Rockets>
+    <RocketCores>
+      <GasGenerator Key="GasGenerator">
+        <FeedsFroms>
+          <FeedsFrom>
+            <Connector KeyRef="_connector1" />
+          </FeedsFrom>
+        </FeedsFroms>
+      </GasGenerator>
+    </RocketCores>
+    <!--The whole engine swings, round the middle of its mounting flange-->
+    <Gimbals>
+      <Gimbal Key="Engine">
+        <SubPart KeyRef="Engine" />
+        <Transform>
+          <Position X="1.768" />
+        </Transform>
+        <MaxAngleY Degrees="5" />
+        <MaxAngleZ Degrees="5" />
+        <ConstrainToCircle Value="false" />
+        <MaxSlewRate DegreesPerSecond="10" />
+      </Gimbal>
+    </Gimbals>
+    <!--7.25 cm below the top of the model: the plate inside the game's 1 m engine mounts lies 7.14 cm deeper than their attachment
+        point, so with the point at the very top the engine hung below the mount-->
+    <Connectors>
+      <Connector Key="_connector1">
+        <Transform>
+          <Position X="1.6955" />
+        </Transform>
+        <Capabilities>BulkFluid</Capabilities>
+      </Connector>
+    </Connectors>
+    <InertMasses>
+      <SolidSphereMass>
+        <Mass Kg="1470" />
+        <Radius M="0.4" />
+      </SolidSphereMass>
+    </InertMasses>
+  </Part>
+
+  <!--The same engine with the ring. A variant takes everything except its SubParts from the first one, and the game
+      refuses it if anything else differs, even the name.-->
+  <Part Id="PentARA_Prefab_VerdureRing" Parent="PentARA_Prefab_Verdure">
+    <SubParts>
+      <SubPart Key="Engine" Ref="PentARA_Subpart_Verdure" />
+      <SubPart Key="Ring" Ref="PentARA_Subpart_VerdureRing" />
+    </SubParts>
+  </Part>
+
+  <!--For a fuel tank without an engine mount: the engine hangs lower, on four pipes, so that the round end of the tank
+      does not swallow it. The plate on top of the pipes ends up just inside the tank, or covers the end of a 1 m
+      tank. The first is for 1 m and 2 m tanks.-->
+  <Part Id="PentARA_Prefab_VerdurePipes" Parent="PentARA_Prefab_Verdure">
+    <SubParts>
+      <SubPart Key="Engine" Ref="PentARA_Subpart_Verdure">
+        <Transform>
+          <Position X="-0.3065" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="Pipes" Ref="PentARA_Subpart_VerdurePipes">
+        <Transform>
+          <Position X="-0.3065" />
+        </Transform>
+      </SubPart>
+    </SubParts>
+  </Part>
+
+  <!--The same for 3 m tanks, whose ends stick out 28 cm past their attachment point: 19 cm lower-->
+  <Part Id="PentARA_Prefab_VerdurePipes3m" Parent="PentARA_Prefab_Verdure">
+    <SubParts>
+      <SubPart Key="Engine" Ref="PentARA_Subpart_Verdure">
+        <Transform>
+          <Position X="-0.4995" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="Pipes" Ref="PentARA_Subpart_VerdurePipes">
+        <Transform>
+          <Position X="-0.4995" />
+        </Transform>
+      </SubPart>
+    </SubParts>
+  </Part>
+</Assets>
+

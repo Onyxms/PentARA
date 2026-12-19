@@ -80,9 +80,10 @@ public partial class Mod
 
     private static void ResetSettings()
     {
-        foreach (var (name, value) in _defaults) SettingField(name)?.SetValue(null, value);
+        foreach (var (name, value) in _defaults) if (name != nameof(GuideSeen)) SettingField(name)?.SetValue(null, value);
         _chosen.Clear();
         _saveSettingsIn = 0;
+        SettingChanged(nameof(GuideSeen));   // whoever ticked the guide away does not get it back with a reset
     }
 
     private static void SettingsUpdate(double dtPlayer)

@@ -15,9 +15,9 @@ public partial class Mod
 
     // The release this build belongs to. "-preview" until it is released.
 #if !DEV
-    private const string Version = "0.2.4";
+    private const string Version = "0.3.0";
 #else
-    private const string Version = "0.2.4-dev";   // built with -p:Dev=true: has the experimental options
+    private const string Version = "0.3.0-dev";   // built with -p:Dev=true: has the experimental options
 #endif
 
     // ---- settings you choose ----
@@ -204,6 +204,7 @@ public partial class Mod
 
         // 4. a failed pentaborane tank vents a lingering cloud
         Patch(harmony, typeof(PartFailureEvent), "Apply", nameof(FailurePrefix), nameof(FailurePostfix), "tank vent patch");
+        InstallDebrisPatch(harmony);   // and pieces that come off are remembered (ORIMod.Debris.cs)
 
         // 5. loading a save starts with a clean slate, then gets back what the mod kept with that save
         Patch(harmony, typeof(Universe), "DeserializeSave", null, nameof(SaveLoadedPostfix), "save load patch");
@@ -469,6 +470,9 @@ public partial class Mod
         try
         {
             _failing.Clear();
+            // a vehicle that is breaking up is wreckage from now on, so the pieces it splits into while this failure is applied count as
+            // wreckage too, not as stages dropped on purpose (ORIMod.Debris.cs)
+            if (__0 != null && !__instance.DestroyWholeVehicle) RememberWreckage(__0);
             if (__instance.DestroyWholeVehicle) return;   // a whole-rocket explosion makes its own cloud
             if (__0 == null) return;
 
@@ -493,11 +497,14 @@ public partial class Mod
     private static readonly FieldInfo? _failureFragments = AccessTools.Field(typeof(PartFailureEvent), "_fragments");
 
     // Runs after a part failure. The pieces that broke off a burning vehicle go on burning; each is a vehicle of its own now.
-    private static void FailurePostfix(PartFailureEvent __instance)
+    private static void FailurePostfix(PartFailureEvent __instance, Vehicle __0)
     {
         try
         {
-            if (_failing.Count == 0 || _failureFragments?.GetValue(__instance) is not List<Vehicle> pieces) return;
+            if (_failureFragments?.GetValue(__instance) is not List<Vehicle> pieces) return;
+            foreach (var piece in pieces) RememberWreckage(piece);   // for Clear old debris (ORIMod.Debris.cs)
+            RememberWreckage(__0);   // and what is left of it, which counts only when nobody can fly it
+            if (_failing.Count == 0) return;
             lock (_burning)
             {
                 var from = _failing.Find(id => _burning.ContainsKey(id));
@@ -541,18 +548,19 @@ public partial class Mod
         SpawnEffect(VentExplosionId, vehicle, part);   // the vapour and smoke leaving the tank
     }
 
-    // Runs just before the game shows an alert. __0 is the alert text.
-    private static void AlertPrefix(ref string __0)
+    // Runs just before the game shows an alert. __0 is the alert text. False = the game does not show it.
+    private static bool AlertPrefix(ref string __0)
     {
-        if (__0 == null || !__0.Contains("killed in action")) return;
+        if (__0 == null || !__0.Contains("killed in action")) return true;
         // the longest name that matches as a whole word, so "Kat" is not mistaken for "Katie"
         string? best = null;
         foreach (var name in _poisoned.Keys)
             if ((best == null || name.Length > best.Length) && ContainsWord(__0, name)) best = name;
-        if (best == null) return;
+        if (best == null) return true;   // died of something else, the game's own message is right
         __0 = DeathMessage(best, _poisoned[best]);
         _poisoned.Remove(best);
-        Log($"death message: {__0}");
+        Log(DeathMessages ? $"death message: {__0}" : $"death message (switched off): {__0}");
+        return DeathMessages;
     }
 
     private static bool ContainsWord(string text, string word)
@@ -592,6 +600,7 @@ public partial class Mod
 
             var started = System.Diagnostics.Stopwatch.GetTimestamp();
             Check(step);
+            ClearDebris(simTime, Environment.TickCount64);   // last: the check above works with the vehicles it found
             _perf.Add(System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds);
         }
         catch (Exception e)
@@ -629,6 +638,9 @@ public partial class Mod
         _toWarn.Clear();
         _spared.Clear();
         _causes.Clear();
+        _debrisSince.Clear();
+        lock (_wreckage) _wreckage.Clear();
+        lock (_dropped) _dropped.Clear();
         _lifetime.Clear();
         lock (_sites) _sites.Clear();
         lock (_burning) _burning.Clear();

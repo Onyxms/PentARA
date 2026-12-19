@@ -7,7 +7,7 @@
       <Reactant Ref="B5H9" Phase="Liquid" MassShare="1.0" />
       <Reactant Ref="O2" Phase="Liquid" MassShare="1.0" />
     </Reactants>
-    <DefaultMixtureRatio>2.0</DefaultMixtureRatio>
+    <DefaultMixtureRatio>2.02</DefaultMixtureRatio>
     <MixtureRatioConditions>
       <MixtureRatioCondition Value="0.30412977014589637">
         <PressureConditions>

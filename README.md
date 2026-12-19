@@ -12,7 +12,7 @@ pentaborane engine, or walk into the cloud left by a wreck, will not survive.
 - **Pentaborane**, a new storable liquid fuel, with thermal properties based on published data.
 - **Pentaborane + oxygen**, a new propellant mixture. Its chamber temperature, gamma and molar-mass tables were
   calculated with NASA's CEA equilibrium code across the same mixture-ratio and pressure grid the stock reactions
-  use. Stoichiometric O/F is about 3.04, and the default mixture ratio is 2.0.
+  use. Stoichiometric O/F is about 3.04, and the default mixture ratio is 2.02.
 - **LR91-P Sea** and **LR91-P Vac**, two pentaborane engines with a green plume. They use the game's own LR91 models and
   have the same size, mass and about the same thrust, but burn pentaborane + oxygen. The stock LR91 engines are unchanged.
   The "P" is for pentaborane. Fit one to a stock fuel tank and the tank offers "Pentaborane + Oxygen".
@@ -24,7 +24,11 @@ pentaborane engine, or walk into the cloud left by a wreck, will not survive.
 
   These are for the main nozzle. The stock hydrogen versions reach 433 s and 445 s in vacuum, but pentaborane is far
   denser than liquid hydrogen, so the same tanks hold much more of it.
-- **PV-1 Verdure**, PentARA's own engine with its own model, is planned for v0.3. The LR91-P engines stand in until then.
+- **PV-1 Verdure**, PentARA's own engine with its own model. It steers by swinging its nozzle up to 5 degrees, and goes on
+  the 1 m side of an engine plate. About 6,650 kN in vacuum; specific impulse 342 s in vacuum and 316 s at sea level, all
+  nozzles counted. In the vehicle editor, the arrows under Variant in the engine's own window switch between
+  the plain engine, a mounting ring for engine plates, and four pipes for hanging it straight under
+  a fuel tank (the one ending in 3m is for 3 m tanks).
 - **Explosions that match the fuel**: pentaborane explodes green, other fuels explode as usual, and a part with no fuel in
   it is never green. The green one is a yellow-white flash fading to yellow-green, burning-boron embers and pale boric-oxide
   smoke instead of dark soot.
@@ -57,12 +61,24 @@ safe, warning or critical.
 
 In game, open **Mods > PentARA**. Your choices are remembered.
 
+- **Presets:** Relaxed (smaller danger zone, slower poisoning), Normal, and Realistic (larger danger
+  zone, poison works twice as fast and takes about three times as long to wear off). They change the hazards, not the display.
+  In development versions, presets also switch some experimental options.
+- **Clear old debris** (off by default): removes wreckage after a few minutes of game time, for when a lot of it slows the game down.
+  This goes for all debris, and for fairings and panels you drop in flight. Fuel tanks you separate yourself
+  stay. It never removes kittens, crewed or controllable craft, anything with an engine, RCS thrusters or a docking port, or what a
+  camera follows.
+
 - **Display:** show the exposure radius (green around an idle pentaborane engine, red while it fires, plus poison clouds),
-  the exposure panel, warnings, and the special death messages.
+  the colours of those zones (with sets for colour-blind players), and the exposure panel.
+- **Messages:** exposure warnings, critical warnings, death messages and special death messages, each with its own switch,
+  or with one button: all, only warnings, only deaths or none.
 - **Hazards:** whether kittens can die, leaks catch fire, ruptured tanks empty, and explosions match the fuel, and how far
   the exhaust is poisonous.
 
 Features that are not finished are only in development versions, built with `-p:Dev=true` (see below).
+
+Hold the mouse over the (?) beside an option to read what it does. "Show the guide" opens the short guide from the first start again.
 
 The menu needs a StarMap version that has a Mods menu (tested with 0.5.4). Without it, the mod uses its normal settings.
 
@@ -117,7 +133,7 @@ The code lives in the `ORI Code` folder.
    (with the game closed).
 
 The mod writes a log to `PentARA.log` in your Documents folder. Its first line shows the version
-(`mod class initialised (v0.2.4, ...)`), which is a quick way to check that the code is running.
+(`mod class initialised (v0.3.0, ...)`), which is a quick way to check that the code is running.
 
 ## Test bridge (for testing with an AI agent)
 

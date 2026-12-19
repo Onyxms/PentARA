@@ -5,6 +5,9 @@
     <RootNamespace>PentARA</RootNamespace>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- keeps the folder it was built in out of the finished file -->
+    <DebugType>none</DebugType>
+    <PathMap>$(MSBuildProjectDirectory)=/PentARA</PathMap>
     <!-- dotnet build -p:Dev=true makes a development version, with the experimental options in the menu -->
     <DefineConstants Condition="'$(Dev)' == 'true'">$(DefineConstants);DEV</DefineConstants>
     <!-- The Kitten Space Agency folder (the one that contains KSA.dll). Set it once with the KSA_DIR environment
@@ -20,6 +23,7 @@
 
   <ItemGroup>
     <Reference Include="KSA"><HintPath>$(KsaDir)KSA.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Planet.Render.Core"><HintPath>$(KsaDir)Planet.Render.Core.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Brutal.Numerics"><HintPath>$(KsaDir)Brutal.Numerics.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Brutal.ImGui"><HintPath>$(KsaDir)Brutal.ImGui.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Brutal.Strings"><HintPath>$(KsaDir)Brutal.Strings.dll</HintPath><Private>false</Private></Reference>

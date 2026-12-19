@@ -80,8 +80,7 @@ copy out anything you want to keep.
 
 ## A good first test session
 
-A save with a pentaborane rocket on the pad and a kitten on EVA nearby makes most of the mod testable. The mod has no
-engine of its own until Verdure arrives in v0.3, so until then use any engine that burns the pentaborane + oxygen
+A save with a pentaborane rocket on the pad and a kitten on EVA nearby makes most of the mod testable. The PV-1 Verdure works, or any engine that burns the pentaborane + oxygen
 reaction:
 
 1. `ksa_settings` with `DryRun = true`, so no kitten is really lost while testing.

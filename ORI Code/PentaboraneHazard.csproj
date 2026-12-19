@@ -5,6 +5,9 @@
     <RootNamespace>OnyxRandomIsh</RootNamespace>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- keeps the folder it was built in out of the finished file -->
+    <DebugType>none</DebugType>
+    <PathMap>$(MSBuildProjectDirectory)=/PentARA</PathMap>
     <!-- The Kitten Space Agency folder (the one that contains KSA.dll). Set it once with the KSA_DIR environment
          variable, or for a single build with -p:KsaDir="C:\path\to\Kitten Space Agency" -->
     <KsaDir Condition="'$(KsaDir)' == ''">$(KSA_DIR)</KsaDir>

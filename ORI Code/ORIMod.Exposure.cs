@@ -7,8 +7,10 @@ namespace PentARA;
 // danger zone behind a nozzle, and what the game says when a kitten does not make it.
 public partial class Mod
 {
-    // ---- warnings ----
-    private static bool ExposureWarnings = true;             // an on-screen warning when a kitten gets worse
+    // ---- messages on screen, each with its own switch in the menu ----
+    private static bool ExposureWarnings = true;             // the first warning, while there is still time to move away
+    private static bool CriticalWarnings = true;             // the last one
+    private static bool DeathMessages = true;                // off = a kitten that dies of poisoning is not announced at all
     private static double WarningDose = 0.25;
     private static double CriticalDose = 0.6;
 
@@ -62,14 +64,13 @@ public partial class Mod
     private void ShowWarnings(long now)
     {
         if (_toWarn.Count == 0) return;
-        if (!ExposureWarnings) { _toWarn.Clear(); return; }
         if (now - _lastWarning < WarningGapMs) return;
         try
         {
             foreach (var level in new[] { ExposureLevel.Critical, ExposureLevel.Warning })
             {
                 var names = _toWarn.Where(w => w.Value == level).Select(w => w.Key).ToList();   // the dead have a message of their own
-                if (names.Count == 0) continue;
+                if (names.Count == 0 || !(level == ExposureLevel.Critical ? CriticalWarnings : ExposureWarnings)) continue;
                 var who = names.Count <= 3 ? string.Join(", ", names) : $"{names[0]}, {names[1]} and {names.Count - 2} others";
                 TimedAlert.CreateWarning(level == ExposureLevel.Critical ? $"{who}: CRITICAL pentaborane exposure" : $"{who}: pentaborane exposure, move away", 6);
                 _lastWarning = now;
@@ -81,7 +82,7 @@ public partial class Mod
 
     // ---------------------------------------------------------------- danger zone
 
-    internal readonly record struct ToxicNozzle(double3 Position, double3 Exhaust);   // Exhaust: unit vector, the way the flame goes
+    internal readonly record struct ToxicNozzle(double3 Position, double3 Exhaust, Part? Engine = null);   // Exhaust: unit vector, the way the flame goes
 
     // How far the poison reaches in a direction, as a share of the radius. cos = 1 straight down the exhaust.
     private static double ReachFactor(double cos)
@@ -122,6 +123,16 @@ public partial class Mod
         "{0} has been promoted to cautionary tale.",
         "{0} skipped the safety briefing. There was cake, too.",
         "{0} turned a lovely shade of green, then stopped turning anything.",
+        "{0} ignored the smell of sour milk. That was the warning.",
+        "{0} is no longer taking questions about the green smoke.",
+        "{0} read the safety data sheet. Sadly, only the first page.",
+        "{0} discovered the secret ingredient. It was boron.",
+        "{0} took one for the team. The team had asked them not to.",
+        "{0} wanted to go out in a blaze of glory, and got a puff of boron.",
+        "{0} has left four tiny boots to fill.",
+        "{0} was curious. Curiosity remains undefeated.",
+        "{0} now knows why the ground crew stands so far away.",
+        "{0} was told to hold their breath. Nobody said for how long.",
     };
     private static readonly string[] ExhaustDeath =
     {
@@ -130,6 +141,11 @@ public partial class Mod
         "{0} has been thoroughly toasted, and lightly seasoned with boron.",
         "{0} asked what the warning sign said. It said \"don't stand here\".",
         "{0} tried to warm their paws on a rocket engine.",
+        "{0} chased the green light. It was not a laser pointer.",
+        "{0} tried to roast a marshmallow on the engine. The marshmallow is fine.",
+        "{0} gave the rocket a head start of zero metres.",
+        "{0} checked whether the engine was on. It was.",
+        "{0} knocked the engine switch off the table. It landed on ON.",
     };
     private static readonly string[] CloudDeath =
     {
@@ -137,6 +153,11 @@ public partial class Mod
         "{0} walked into the green cloud to see if it was still poisonous. Good news for science!",
         "{0} held their breath for almost long enough.",
         "{0} was killed by what used to be a perfectly good rocket.",
+        "{0} brought a fish to a gas fight.",
+        "{0} took a deep breath to calm down. It worked, in a way.",
+        "{0} waited for the cloud to pass. The cloud had no plans.",
+        "{0} fell asleep in the green fog. It is a very long nap.",
+        "{0} asked if it was meant to smell like that. It was.",
     };
     private static readonly string[] GroundDeath =
     {
@@ -144,6 +165,10 @@ public partial class Mod
         "{0} licked the crater.",
         "{0} thought the danger was over. The ground disagreed.",
         "{0} used the crater as a litter box. The crater won.",
+        "{0} believed the five-second rule applied to craters.",
+        "{0} took a souvenir from ground zero. It took them back.",
+        "{0} found a warm spot to nap. It was warm for a reason.",
+        "{0} went back for the good pieces. There were no good pieces.",
     };
     private const string PlainDeath = "{0} was killed by pentaborane poisoning!";
     private const double SpecialDeathChance = 0.5;

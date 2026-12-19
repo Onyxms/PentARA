@@ -48,10 +48,10 @@ public partial class Mod
         nameof(LeakSeconds), nameof(LeakStrength), nameof(DrainTanks), nameof(IgnitionEnabled),
         nameof(IgnitionMinPressurePa), nameof(CookOffSeconds), nameof(TankFireballMinKg), nameof(FuelAwareExplosions),
         nameof(ContaminationEnabled), nameof(ContaminationHours), nameof(ContaminationKillSeconds), nameof(ContaminationRadiusScale),
-        nameof(ExposureWarnings), nameof(WarningDose), nameof(CriticalDose), nameof(SuitProtectionEnabled), nameof(SuitProtection),
+        nameof(ExposureWarnings), nameof(CriticalWarnings), nameof(DeathMessages), nameof(WarningDose), nameof(CriticalDose), nameof(SuitProtectionEnabled), nameof(SuitProtection),
         nameof(LifetimeExposureEnabled), nameof(LifetimeEffect), nameof(DirectionalExhaust), nameof(ExhaustReach),
-        nameof(ExhaustSideReach), nameof(ExhaustConeDegrees), nameof(SpecialDeathMessages), nameof(ShowExposureRadius),
-        nameof(ShowExposurePanel),
+        nameof(ExhaustSideReach), nameof(ExhaustConeDegrees), nameof(SpecialDeathMessages), nameof(ShowExposureRadius), nameof(ZoneColors), nameof(GuideSeen),
+        nameof(ShowExposurePanel), nameof(ClearOldDebris), nameof(DebrisMinutes),
     };
 
     private double _bridgePoll;
@@ -157,6 +157,10 @@ public partial class Mod
             "perf" => Perf(command),
             "menu" => Menu(command),
             "camera" => MoveCamera(command),
+            "lookat" => LookAt(command),
+            "gimbal" => Gimbals(command),
+            "engine" => EngineNumbers(command),
+            "key" => Key(command),
             _ => Failed($"no command '{command.Name}'"),
         };
 
@@ -283,7 +287,7 @@ public partial class Mod
             var locAsmb = v.PosAsmbToBody(m.State.ThrustLocationVehicleAsmb);
             var offset = double3.Unpack(in locAsmb, 0).Transform(v.Body2Cce);
             var exhaust = m.State.FxExhaustDirectionVehicleAsmb;
-            into.Add(new ToxicNozzle(origin + offset, double3.Unpack(in exhaust, 0).Transform(v.Asmb2Cce)));
+            into.Add(new ToxicNozzle(origin + offset, double3.Unpack(in exhaust, 0).Transform(v.Asmb2Cce), Engine: m.Module.Parent?.FullPart));
         }
     }
 
@@ -449,11 +453,16 @@ public partial class Mod
     // Opens or closes the mod's settings window, for a screenshot of it
     private BridgeReply Menu(BridgeRequest command)
     {
+        if (command.String("preset") is { Length: > 0 } wanted)
+        {
+            if (Presets.FirstOrDefault(p => p.Name.Equals(wanted, StringComparison.OrdinalIgnoreCase)) is not { } preset) return Failed($"no preset '{wanted}'");
+            ApplyPreset(preset);
+        }
         _menuOpen = command.Flag("open", true);
         return Done(new() { ["open"] = _menuOpen, ["in_mods_menu"] = _menuAdded, ["interface_failed"] = _guiErrors >= MaxGuiErrors });
     }
 
-    // The orbit camera round the craft being flown: degrees, degrees and metres. Anything left out stays as it is.
+    // The orbit camera round the craft being followed: angles in radians, DistancePower on the game's own zoom scale. Anything left out stays as it is.
     private static BridgeReply MoveCamera(BridgeRequest command)
     {
         try

@@ -1,6 +1,6 @@
 id = "PentARA"
 name = "PentARA"
-version = "0.2.4"
+version = "0.3.0"
 author = "Onyx"
 
 assets = [
@@ -9,6 +9,7 @@ assets = [
     "OnyxRandomIshExplosions.xml",
     "OnyxRandomIshExhaust.xml",
     "PentARAEngines.xml",
+    "PentARAVerdure.xml",
 ]
 
 [StarMap]

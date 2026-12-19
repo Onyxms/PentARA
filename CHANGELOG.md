@@ -2,6 +2,47 @@
 
 All notable changes to PentARA (Pentaborane Advanced Rocketry Applications). Version numbers match the releases on GitHub.
 
+## \[0.3.0] - 2026-12-19
+
+**Going Green**
+
+### Added
+
+* **PV-1 Verdure**, PentARA's own pentaborane engine, with its own model and textures. It steers: the nozzle gimbals up to
+5 degrees in every direction. It is sized for the 1 m side of
+the game's engine plates: 6,650 kN in vacuum, specific impulse 342 s in vacuum and 316 s at sea level.
+* **Two options for the Verdure**: a mounting ring that fills the gap in an engine mount, or four pipes with a plate on top that
+hold the engine below a fuel tank, so that it no longer sinks into the round end. The pipes come in two heights: one for
+1 m and 2 m tanks, one for 3 m tanks. Select the engine in the vehicle editor and switch with
+the arrows under Variant.
+* **Difficulty presets** in the PentARA menu: Relaxed, Normal and Realistic. Realistic has a larger danger
+zone, and poison that works twice as fast and wears off slowly.
+* **A switch for each kind of message**: exposure warnings, critical warnings, death messages and special death messages, with
+buttons for all, only warnings, only deaths or none.
+* **Clear old debris**, a new option in the PentARA menu (off by default): removes wreckage after 5 minutes, or any time you set from 1 to
+60 minutes. It goes for all wreckage, also pieces that broke off in a crash, and not only from pentaborane rockets, and for fairings and
+panels you drop in flight. Fuel tanks you separate yourself stay. It never removes kittens, crewed or controllable craft, anything with
+an engine, RCS thrusters or a docking port, or what a camera follows.
+* 24 more special death messages.
+* **Distance labels** on the danger zones, in metres.
+* **Danger zone colours for colour-blind players:** eight sets, sorted under red-green (green-weak, red-weak, green-blind, red-blind),
+blue-yellow (blue-weak, blue-blind) and complete colour blindness (no colour vision, blue cones only). The usual colours stay as they are.
+* **An explanation for every option** in the PentARA menu: hold the mouse over the (?) beside it.
+* **A truer pentaborane flame:** white-hot at the nozzle, then green.
+* **A short guide** when you first open a world: what pentaborane does, and how far away is safe. Tick "Don't show this again" to keep it away. You can
+open it again from the PentARA menu.
+* The test bridge has new commands: `lookat`, `gimbal`, `engine` and `key`.
+
+### Changed
+
+* Pentaborane + oxygen tanks are now filled at a mixture ratio of 2.02 instead of 2.0, so that both run out together.
+
+### Bug fixes
+
+* The exposure panel no longer opens partly outside the game's window.
+* With several engines side by side, only the first one showed its danger zone. Every engine now shows its own small zone, and the
+large zone goes round all of them.
+
 ## \[0.2.4] - 2026-12-17
 
 ### Changed
