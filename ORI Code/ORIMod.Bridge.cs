@@ -568,7 +568,8 @@ public partial class Mod
     {
         var seconds = command.Number("seconds", 1);
         var speed = command.Number("speed", 1);
-        if (!(seconds > 0)) return Failed("seconds must be positive");
+        if (!(seconds > 0) || !double.IsFinite(seconds) || !(speed > 0)) return Failed("seconds and speed must be positive");
+        if (seconds / speed > 3600) return Failed("that takes more than an hour; use a higher speed");
         if (!SetSpeed(speed, out var why)) return Failed($"the world would not start: {why}");
 
         var advanced = 0.0;
@@ -582,7 +583,9 @@ public partial class Mod
                 SetSpeed(0);
                 return Done(new() { ["advanced_s"] = Round(advanced, 3), ["took_s"] = Round(waited, 2) });
             }
-            return waited > seconds / Math.Max(speed, 0.01) * 20 + 30 ? Failed($"only {advanced:F2} s passed") : null;
+            if (waited <= seconds / speed * 20 + 30) return null;
+            SetSpeed(0);
+            return Failed($"only {advanced:F2} s passed");
         };
         return null;
     }

@@ -2,6 +2,16 @@
 
 All notable changes to PentARA (Pentaborane Advanced Rocketry Applications). Version numbers match the releases on GitHub.
 
+## \[0.3.2] - not released yet
+
+### Bug fixes
+
+* Numbers in the settings file that make no sense, such as a danger zone of -100 m, are now put back inside the limits of the menu.
+* A damaged settings file is kept as `PentARA.settings.json.broken`, instead of being replaced without a trace.
+* One damaged entry in what PentARA keeps with a save no longer loses the entries after it.
+* A new kitten with the same name as one that was poisoned now gets its exposure warnings as well.
+* A change in the PentARA menu is saved again after a moment when another program, such as a virus scanner, holds the settings file.
+
 ## \[0.3.1] - 2026-12-20
 
 ### Changed

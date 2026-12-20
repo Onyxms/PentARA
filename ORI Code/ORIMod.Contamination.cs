@@ -139,11 +139,11 @@ public partial class Mod
             foreach (var a in Universe.CurrentSystem!.All.UnsafeAsList()) if (a is Celestial c) bodies[c.Id] = c;
             lock (_sites)
                 foreach (var s in state.Sites ?? new())
-                    if (bodies.TryGetValue(s.Body, out var body) && _sites.Count < MaxSites)
+                    if (s?.Body != null && s.Radius > 0 && s.Born <= Universe.GetElapsedSeconds() && bodies.TryGetValue(s.Body, out var body) && _sites.Count < MaxSites)
                         _sites.Add(new Site { Parent = body, PosCcf = new double3(s.X, s.Y, s.Z), Radius = s.Radius, Born = s.Born });
             RememberNamed(_wreckage, state.Wreckage);
             RememberNamed(_dropped, state.Dropped);
-            foreach (var kv in state.LifetimeDoses ?? new()) _lifetime[kv.Key] = kv.Value;
+            foreach (var kv in state.LifetimeDoses ?? new()) if (kv.Value is > 0 and < 1e6) _lifetime[kv.Key] = kv.Value;
             Log($"loaded {_sites.Count} contaminated site(s) and {_lifetime.Count} exposure record(s)");
         }
         catch (Exception e) { Log($"could not read {SidecarName}: {e.Message}"); }

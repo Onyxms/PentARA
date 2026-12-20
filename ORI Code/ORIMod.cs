@@ -15,9 +15,9 @@ public partial class Mod
 
     // The release this build belongs to. "-preview" until it is released.
 #if !DEV
-    private const string Version = "0.3.1";
+    private const string Version = "0.3.2";
 #else
-    private const string Version = "0.3.1-dev";   // built with -p:Dev=true: has the experimental options
+    private const string Version = "0.3.2-dev";   // built with -p:Dev=true: has the experimental options
 #endif
 
     // ---- settings you choose ----
@@ -857,6 +857,7 @@ public partial class Mod
             _lifetime.TryRemove(kitten.Id, out _);
             _poisoned[kitten.Id] = _causes.TryGetValue(kitten.Id, out var cause) ? cause : DeathCause.Cloud;
             _causes.Remove(kitten.Id);
+            _announced.Remove(kitten.Id);   // a new kitten can get the same name, and is warned again
             _pending.Add(kitten.Id);
             if (_destroyDeferred != null)
                 _destroyDeferred.Invoke(null, new object[] { kitten.Id });   // removed at the game's next safe moment

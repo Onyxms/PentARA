@@ -133,7 +133,7 @@ The code lives in the `ORI Code` folder.
    (with the game closed).
 
 The mod writes a log to `PentARA.log` in your Documents folder. Its first line shows the version
-(`mod class initialised (v0.3.1, ...)`), which is a quick way to check that the code is running.
+(`mod class initialised (v0.3.2, ...)`), which is a quick way to check that the code is running.
 
 ## Test bridge (for testing with an AI agent)
 
