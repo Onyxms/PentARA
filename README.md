@@ -24,7 +24,7 @@ pentaborane engine, or walk into the cloud left by a wreck, will not survive.
 
   These are for the main nozzle. The stock hydrogen versions reach 433 s and 445 s in vacuum, but pentaborane is far
   denser than liquid hydrogen, so the same tanks hold much more of it.
-- **PV-1 Verdure**, PentARA's own engine with its own model. It steers by swinging its nozzle up to 5 degrees, and goes on
+- **B5-S Verdure**, PentARA's own engine with its own model. It steers by swinging its nozzle up to 5 degrees, and goes on
   the 1 m side of an engine plate. About 6,650 kN in vacuum; specific impulse 342 s in vacuum and 316 s at sea level, all
   nozzles counted. In the vehicle editor, the arrows under Variant in the engine's own window switch between
   the plain engine, a mounting ring for engine plates, and four pipes for hanging it straight under
@@ -133,7 +133,7 @@ The code lives in the `ORI Code` folder.
    (with the game closed).
 
 The mod writes a log to `PentARA.log` in your Documents folder. Its first line shows the version
-(`mod class initialised (v0.3.0, ...)`), which is a quick way to check that the code is running.
+(`mod class initialised (v0.3.1, ...)`), which is a quick way to check that the code is running.
 
 ## Test bridge (for testing with an AI agent)
 

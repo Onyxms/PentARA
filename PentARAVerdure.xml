@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Assets>
-  <!--PV-1 Verdure: PentARA's own pentaborane engine, modelled and textured by Onyx. A sea level engine, about as wide and
+  <!--B5-S Verdure: PentARA's own pentaborane engine, modelled and textured by Onyx. A sea level engine, about as wide and
       as strong as the LR91-P Sea.
 
       Model and textures: made from Meshes/PentARA_Verdure.glb (the Blender export) by tools/engine-bake, which repacks the
@@ -129,7 +129,7 @@
     </Components>
   </SubPart>
 
-  <Part Id="PentARA_Prefab_Verdure" DisplayName="PV-1 Verdure">
+  <Part Id="PentARA_Prefab_Verdure" DisplayName="B5-S Verdure">
     <SubParts>
       <SubPart Key="Engine" Ref="PentARA_Subpart_Verdure" />
     </SubParts>

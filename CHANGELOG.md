@@ -2,6 +2,18 @@
 
 All notable changes to PentARA (Pentaborane Advanced Rocketry Applications). Version numbers match the releases on GitHub.
 
+## \[0.3.1] - 2026-12-20
+
+### Changed
+
+* **The Verdure is now called B5-S Verdure** instead of PV-1 Verdure. B5 is the boron in pentaborane, and S is for sea level. Rockets you already built with it
+keep working.
+
+### Smaller
+
+* **The Verdure has 72% fewer triangles and looks the same.** Most of them were inside the engine, where nobody can see them. Its textures are half the
+size as well, so it needs less graphics memory and the download is smaller.
+
 ## \[0.3.0] - 2026-12-19
 
 **Going Green**

@@ -15,9 +15,9 @@ public partial class Mod
 
     // The release this build belongs to. "-preview" until it is released.
 #if !DEV
-    private const string Version = "0.3.0";
+    private const string Version = "0.3.1";
 #else
-    private const string Version = "0.3.0-dev";   // built with -p:Dev=true: has the experimental options
+    private const string Version = "0.3.1-dev";   // built with -p:Dev=true: has the experimental options
 #endif
 
     // ---- settings you choose ----
