@@ -2,7 +2,7 @@
 
 All notable changes to PentARA (Pentaborane Advanced Rocketry Applications). Version numbers match the releases on GitHub.
 
-## \[0.3.2] - not released yet
+## \[0.3.2] - 2026-12-20
 
 ### Bug fixes
 
