@@ -65,35 +65,5 @@ public partial class Mod
         ImGuiHelper.DrawPolyline(list, points, color, width, false);
     }
 
-    private static void ZoneColorChoice()
-    {
-        ImGui.SetNextItemWidth(190);
-        if (ImGui.BeginCombo("Danger zone colours", Palette.Name, ImGuiComboFlags.HeightLargest))
-        {
-            foreach (var (title, sets) in ZoneGroups)
-            {
-                if (title != "") ImGui.SeparatorText(title);
-                foreach (var i in sets)
-                {
-                    var set = ZonePalettes[i];
-                    if (ImGui.Selectable(set.Medical == "" ? set.Name : $"{set.Name} ({set.Medical})", i == ZonePaletteIndex)) { ZoneColors = i; SettingChanged(nameof(ZoneColors)); }
-                    ImGui.SetItemTooltip(set.Help);
-                }
-            }
-            ImGui.EndCombo();
-        }
-        HelpMark("Other colours for the danger zones, for players who are colour-blind.");
-
-        // what each colour means, in that colour
-        PlainText("Engine firing", Solid(NozzleFiring));
-        ImGui.SameLine();
-        PlainText("Engine off", Solid(NozzleIdle));
-        ImGui.SameLine();
-        PlainText("Poison cloud", Solid(CloudZone));
-        if (!ContaminationEnabled) return;
-        ImGui.SameLine();
-        PlainText("Ground", Solid(SiteZone));
-    }
-
     private static float4 Solid(byte4 c) => new(c.X / 255f, c.Y / 255f, c.Z / 255f, 1);
 }

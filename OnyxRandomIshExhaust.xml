@@ -48,7 +48,7 @@
       </RadialShapeNoise>
     </Noise>
     <Quality VolumetricVesselShadows="false">
-      <SampleCount Value="26" />
+      <SampleCount Value="64" />
       <SelfShadowSampleCount Value="0" />
     </Quality>
     <StartupTransient>

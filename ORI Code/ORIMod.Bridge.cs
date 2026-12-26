@@ -23,8 +23,8 @@ namespace PentARA;
 // renames one breaks only that command.
 public partial class Mod
 {
-    // false = the bridge never looks at its folder (for a release build, if you prefer it off)
-    private static readonly bool BridgeEnabled = true;
+    // false = the bridge never looks at its folder. A setting in the mod menu; the part that flies the vehicle needs a restart.
+    private static bool BridgeEnabled = true;
     private const double BridgePollSeconds = 0.1;     // how often the inbox is looked at
     private const double ThrottleTolerance = 0.02;
 
@@ -50,8 +50,8 @@ public partial class Mod
         nameof(ContaminationEnabled), nameof(ContaminationHours), nameof(ContaminationKillSeconds), nameof(ContaminationRadiusScale),
         nameof(ExposureWarnings), nameof(CriticalWarnings), nameof(DeathMessages), nameof(WarningDose), nameof(CriticalDose), nameof(SuitProtectionEnabled), nameof(SuitProtection),
         nameof(LifetimeExposureEnabled), nameof(LifetimeEffect), nameof(DirectionalExhaust), nameof(ExhaustReach),
-        nameof(ExhaustSideReach), nameof(ExhaustConeDegrees), nameof(SpecialDeathMessages), nameof(ShowExposureRadius), nameof(ZoneColors), nameof(GuideSeen),
-        nameof(ShowExposurePanel), nameof(ClearOldDebris), nameof(DebrisMinutes),
+        nameof(ExhaustSideReach), nameof(ExhaustConeDegrees), nameof(SpecialDeathMessages), nameof(ShowExposureRadius), nameof(ZoneColors), nameof(GuideSeen), nameof(SetupDone), nameof(SmellJokes), nameof(ExposureSound), nameof(CriticalSound), nameof(SoundVolume),
+        nameof(ShowExposurePanel), nameof(ClearOldDebris), nameof(DebrisMinutes), nameof(BlastEnabled), nameof(BlastStrength), nameof(DeadlyFireballs), nameof(ShowEditorZones), nameof(BridgeEnabled),
     };
 
     private double _bridgePoll;
@@ -459,6 +459,10 @@ public partial class Mod
             ApplyPreset(preset);
         }
         _menuOpen = command.Flag("open", true);
+        _menuCentre = command.Flag("centre", false);
+        if (command.String("search") is { } search) SearchMenu(search);
+        if (command.String("page") is { Length: > 0 } page) ShowPage(page, command.String("option"));
+        _menuScroll = (float)command.Number("scroll", -1);
         return Done(new() { ["open"] = _menuOpen, ["in_mods_menu"] = _menuAdded, ["interface_failed"] = _guiErrors >= MaxGuiErrors });
     }
 
@@ -495,6 +499,7 @@ public partial class Mod
         var report = _perf.Report();
         report["drawing"] = _perfDraw.Report();
         report["explosions"] = _perfExplosion.Report();
+        report["managed_mb"] = new Dictionary<string, object?> { ["in_use"] = GC.GetTotalMemory(command.Flag("collect", false)) / 1048576, ["reserved"] = GC.GetGCMemoryInfo().TotalCommittedBytes / 1048576 };
         if (command.Flag("reset", false)) { _perf.Reset(); _perfDraw.Reset(); _perfExplosion.Reset(); }
         return Done(report);
     }

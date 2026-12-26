@@ -10,7 +10,11 @@ namespace PentARA;
 public partial class Mod
 {
     private static bool ShowExposureRadius = false;   // draw the danger zones
+    private static bool ShowEditorZones = false;      // the same for the engines of the craft in the vehicle editor
     private static bool ShowExposurePanel = true;     // the small list of exposed kittens, only while somebody is exposed
+
+    static partial void LookOn();       // the colours, in ORIMod.Look.cs
+    static partial void LookOff();
 
     private bool _menuOpen;
     private bool _menuAdded;
@@ -43,10 +47,14 @@ public partial class Mod
         var started = System.Diagnostics.Stopwatch.GetTimestamp();
         try
         {
-            if (ShowExposureRadius && Universe.CurrentSystem != null) DrawZones();
+            LookOn();
+            if (Program.IsEditorOpen) { if (ShowEditorZones) DrawEditorZones(); }
+            else if (ShowExposureRadius && Universe.CurrentSystem != null) DrawZones();
             if (ShowExposurePanel && _exposure.Count > 0) DrawExposurePanel();
+            LiveUpdate();
             if (_menuOpen) DrawMenu();
             GuideUpdate();
+            AlarmUpdate();
             _guiErrors = 0;
             _perfDraw.Add(System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds);
         }
@@ -56,95 +64,16 @@ public partial class Mod
             if (++_guiErrors == 1) Log($"interface error: {e}");
             if (_guiErrors == MaxGuiErrors) Log("the interface keeps failing, PentARA's windows are off until the game restarts");
         }
+        finally { LookOff(); }
     }
 
-    // ---------------------------------------------------------------- settings window
-
-    private void DrawMenu()
-    {
-        var screen = ImGui.GetMainViewport();
-        var size = new float2(440, Math.Min(600, screen.Size.Y - 120));
-        ImGui.SetNextWindowSize(size, ImGuiCond.FirstUseEver);
-        ImGui.SetNextWindowPos(screen.Pos + (screen.Size - size) * 0.5f, ImGuiCond.FirstUseEver);   // clear of the instruments
-        if (ImGui.Begin("PentARA", ref _menuOpen, ImGuiWindowFlags.None))
-        {
-            ImGui.SeparatorText("Display");
-            Toggle("Show pentaborane exposure radius", nameof(ShowExposureRadius), ref ShowExposureRadius,
-                   DevVersion ? "Draws the danger zone of every pentaborane engine, poison cloud and contaminated site."
-                              : "Draws the danger zone of every pentaborane engine and poison cloud.");
-            ZoneColorChoice();
-            Toggle("Exposure panel", nameof(ShowExposurePanel), ref ShowExposurePanel, "Lists exposed kittens while there are any.");
-
-            ImGui.SeparatorText("Messages");
-            if (ImGui.Button("All")) SetMessages(true, true);
-            ImGui.SetItemTooltip("Warnings and death messages.");
-            ImGui.SameLine();
-            if (ImGui.Button("Only warnings")) SetMessages(true, false);
-            ImGui.SetItemTooltip("Warns you about poisoned kittens, but says nothing when one dies of it.");
-            ImGui.SameLine();
-            if (ImGui.Button("Only deaths")) SetMessages(false, true);
-            ImGui.SetItemTooltip("Only says when a kitten dies of poisoning.");
-            ImGui.SameLine();
-            if (ImGui.Button("None")) SetMessages(false, false);
-            ImGui.SetItemTooltip("No messages. Kittens can still be poisoned and die.");
-            Toggle("Exposure warnings", nameof(ExposureWarnings), ref ExposureWarnings, "A kitten has breathed in pentaborane and should move away.");
-            Toggle("Critical warnings", nameof(CriticalWarnings), ref CriticalWarnings, "A kitten is close to dying.");
-            Toggle("Death messages", nameof(DeathMessages), ref DeathMessages,
-                   "A kitten died of pentaborane poisoning. Off: they still die, but nothing on screen says so. Other deaths are always shown.");
-            if (DeathMessages)
-                Toggle("Special death messages", nameof(SpecialDeathMessages), ref SpecialDeathMessages, "Sometimes replaces the poisoning message with a less serious one.");
-
-            ImGui.SeparatorText("Hazards");
-            foreach (var preset in Presets)
-            {
-                if (preset != Presets[0]) ImGui.SameLine();
-                if (ImGui.Button(preset.Name)) ApplyPreset(preset);
-                ImGui.SetItemTooltip(preset.Help);
-            }
-            Toggle("Kittens can die from exposure", nameof(DryRun), ref DryRun, "Off: kittens still get exposed, but nobody dies of it.", inverted: true);
-            Toggle("Leaks catch fire in air", nameof(IgnitionEnabled), ref IgnitionEnabled, "Pentaborane ignites by itself on contact with air.");
-            Toggle("Ruptured tanks empty", nameof(DrainTanks), ref DrainTanks, "A failed pentaborane tank loses its fuel.");
-            Toggle("Match explosions to the fuel", nameof(FuelAwareExplosions), ref FuelAwareExplosions,
-                   "Green only where pentaborane was released, and sized by how much. Off: anything on a pentaborane vehicle explodes green.");
-            Slider("Exposure radius (m)", nameof(Radius), ref Radius, 10, 500, help: "How far from a firing engine the poison reaches. The further away, the longer it takes to work.");
-
-            ImGui.SeparatorText("Performance");
-            Toggle("Clear old debris", nameof(ClearOldDebris), ref ClearOldDebris,
-                   "Removes wreckage after a while, for when a lot of it slows the game down. This goes for all debris, not only from pentaborane rockets, and for fairings and panels you drop. Stages with a fuel tank that you separate yourself stay too.\nNever removes kittens, crewed or controllable craft, anything with an engine, RCS thrusters or a docking port, or what a camera follows.");
-            if (ClearOldDebris)
-            {
-                Slider("Debris stays (minutes)", nameof(DebrisMinutes), ref DebrisMinutes, 1, 60, help: "In game time, so it passes faster in time warp.");
-            }
-
-            if (DevVersion)
-            {
-                ImGui.SeparatorText("Experimental");
-                Toggle("Exhaust follows the plume", nameof(DirectionalExhaust), ref DirectionalExhaust,
-                       "The danger zone reaches further down the exhaust and less to the sides.");
-                Toggle("Lasting contamination", nameof(ContaminationEnabled), ref ContaminationEnabled,
-                       "Pentaborane explosions near the ground leave it poisonous, worst at ground zero.");
-                if (ContaminationEnabled) Slider("Contamination lasts (hours)", nameof(ContaminationHours), ref ContaminationHours, 1, 240, help: "In game time. It fades bit by bit until then.");
-                Toggle("Suits protect", nameof(SuitProtectionEnabled), ref SuitProtectionEnabled, "EVA suits keep part of the poison out.");
-                if (SuitProtectionEnabled) Slider("Suit protection", nameof(SuitProtection), ref SuitProtection, 0, 0.95f, "%.2f", help: "The share of the poison a suit keeps out. 0.5 is half.");
-                Toggle("Lifetime exposure", nameof(LifetimeExposureEnabled), ref LifetimeExposureEnabled, "Every dose makes a kitten more vulnerable to the next.");
-            }
-
-            ImGui.Separator();
-            if (ImGui.Button("Reset to defaults")) ResetSettings();
-            ImGui.SetItemTooltip("Puts every option back to how PentARA comes.");
-            ImGui.SameLine();
-            if (ImGui.Button("Show the guide")) _guideOpen = true;
-            ImGui.SetItemTooltip("The welcome window with the basics of pentaborane.");
-            PlainText($"PentARA v{Version}");
-        }
-        ImGui.End();   // always, also when the window is folded up
-    }
+    // ---------------------------------------------------------------- what the menu (ORIMod.MenuWindow.cs) changes
 
     private static void SetMessages(bool warnings, bool deaths)
     {
-        ExposureWarnings = CriticalWarnings = warnings;
+        ExposureWarnings = CriticalWarnings = SmellJokes = warnings;
         DeathMessages = deaths;
-        foreach (var name in new[] { nameof(ExposureWarnings), nameof(CriticalWarnings), nameof(DeathMessages) }) SettingChanged(name);
+        foreach (var name in new[] { nameof(ExposureWarnings), nameof(CriticalWarnings), nameof(SmellJokes), nameof(DeathMessages) }) SettingChanged(name);
     }
 
     // ---- difficulty presets: each starts from the normal hazards and changes a few. Display choices are left alone.
@@ -152,7 +81,7 @@ public partial class Mod
 
     private static readonly string[] HazardSettings =
     {
-        nameof(DryRun), nameof(IgnitionEnabled), nameof(DrainTanks), nameof(FuelAwareExplosions), nameof(Radius), nameof(NearSeconds),
+        nameof(DryRun), nameof(DeadlyFireballs), nameof(IgnitionEnabled), nameof(DrainTanks), nameof(FuelAwareExplosions), nameof(Radius), nameof(NearSeconds),
         nameof(FarSeconds), nameof(RecoverRate), nameof(CloudKillSeconds), nameof(CookOffSeconds), nameof(DirectionalExhaust),
         nameof(ContaminationEnabled), nameof(ContaminationHours), nameof(ContaminationKillSeconds), nameof(SuitProtectionEnabled),
         nameof(SuitProtection), nameof(LifetimeExposureEnabled),
@@ -194,47 +123,11 @@ public partial class Mod
         if (color != null) ImGui.PopStyleColor();
     }
 
-    private static void Toggle(string label, string name, ref bool value, string help, bool inverted = false)
-    {
-        var shown = inverted ? !value : value;
-        if (ImGui.Checkbox(label, ref shown))
-        {
-            value = inverted ? !shown : shown;
-            SettingChanged(name);
-        }
-        ImGui.SetItemTooltip(help);
-        HelpMark(help);
-    }
-
-    // A small (?) that says there is an explanation to read
-    private static void HelpMark(string help)
-    {
-        ImGui.SameLine();
-        ImGui.TextDisabled("(?)");
-        if (!ImGui.BeginItemTooltip()) return;
-        ImGui.PushTextWrapPos(ImGui.GetFontSize() * 26);
-        ImGui.Text(help);
-        ImGui.PopTextWrapPos();
-        ImGui.EndTooltip();
-    }
-
-    private static void Slider(string label, string name, ref double value, float from, float to, string format = "%.0f", string? help = null)
-    {
-        var shown = (float)value;
-        ImGui.SetNextItemWidth(150);
-        if (ImGui.SliderFloat(label, ref shown, from, to, format, ImGuiSliderFlags.AlwaysClamp))
-        {
-            value = shown;
-            SettingChanged(name);
-        }
-        if (help != null) HelpMark(help);
-    }
-
     // ---------------------------------------------------------------- exposure panel
 
-    private static readonly float4 WarningColor = new(1f, 0.85f, 0.25f, 1f);
-    private static readonly float4 CriticalColor = new(1f, 0.35f, 0.25f, 1f);
-    private static readonly float4 SafeColor = new(0.65f, 0.95f, 0.55f, 1f);
+    private static float4 WarningColor = new(1f, 0.85f, 0.25f, 1f);
+    private static float4 CriticalColor = new(1f, 0.35f, 0.25f, 1f);
+    private static float4 SafeColor = new(0.65f, 0.95f, 0.55f, 1f);
 
     private void DrawExposurePanel()
     {
@@ -299,6 +192,50 @@ public partial class Mod
                 foreach (var s in _sites) DrawGroundZone(list, camera, corner, s.Parent, s.PosCcf, s.Radius, SiteZone);
     }
 
+    // The same zones round the engines of the craft being built. From this close the big circle is mostly off the screen,
+    // so every engine also says in words how far to stay away.
+    private void DrawEditorZones()
+    {
+        if (Program.Editor?.EditingSpace is not { Parts: { } parts } space) return;
+        var camera = Program.GetMainCamera();
+        if (camera == null) return;
+        var list = ImGuiHelper.GetMainOverlayDrawList();
+        var corner = ImGui.GetMainViewport().Pos;
+        var asmb2Ego = space.GetMatrixAsmb2Ego(camera);
+
+        _drawNozzles.Clear();   // here relative to the camera
+        foreach (var m in parts.RocketNozzles.ModulesAndAllStates)
+        {
+            var nozzle = m.Module;
+            if (nozzle.Parent is not { } part || !IsPentaboraneReaction(nozzle.Core?.Reaction)) continue;
+            var toEgo = part.MatrixAsmb2VehicleAsmb * asmb2Ego;
+            var place = double3.Unpack(in nozzle.LocationAsmb, 0);
+            var at = place.Transform(toEgo);
+            var exhaust = (place + double3.Unpack(in nozzle.ExhaustDirectionAsmb, 0)).Transform(toEgo) - at;
+            if (exhaust.Length() < 1e-6) continue;
+            _drawNozzles.Add(new ToxicNozzle(at, exhaust / exhaust.Length(), Engine: part.FullPart));
+        }
+        if (_drawNozzles.Count == 0) return;
+
+        // as in flight: the large zone once, round all the engines; the small one round each of them
+        var center = DrawClusterEgo(list, camera, corner, _drawNozzles, Radius, NozzleIdle);
+        DrawEachEngine(list, camera, corner, _drawNozzles);
+        // over the top of the small outline: beside the engines it ends up behind the Engineering panel
+        var middle = camera.EgoToScreen(center, true);
+        var side = double3.Cross(center, Math.Abs(center.X) < Math.Abs(center.Y) ? new double3(1, 0, 0) : new double3(0, 1, 0));
+        var edge = camera.EgoToScreen(center + side / side.Length() * InstantRadius, true) - middle;
+        var up = Math.Min(MathF.Sqrt(edge.X * edge.X + edge.Y * edge.Y), ImGui.GetMainViewport().Size.Y / 4);
+        var text = $"Keep kittens {Radius * ReachFactor(1):F0} m away while it fires";
+        var spot = corner + middle - new float2(ImGui.CalcTextSize(text).X / 2, up + 22);
+        if (!float.IsNaN(spot.X) && !float.IsNaN(spot.Y)) Label(list, spot, NozzleIdle, text);
+    }
+
+    private static void Label(ImDrawListPtr list, float2 at, byte4 color, string text)
+    {
+        list.AddText(at + new float2(1, 1), new byte4(0, 0, 0, 200), text);   // a shadow, to stay readable on bright ground
+        list.AddText(at, new byte4((byte)Math.Min(255, color.X + 60), (byte)Math.Min(255, color.Y + 60), (byte)Math.Min(255, color.Z + 60), 255), text);   // brighter than the line, or it is lost over forest
+    }
+
     private void DrawGroundZone(ImDrawListPtr list, Camera camera, float2 corner, Celestial parent, double3 posCcf, double radius, byte4 color)
     {
         var offsetCce = posCcf.Transform(parent.GetCcf2Cci()).Transform(parent.GetCci2Cce());
@@ -336,9 +273,7 @@ public partial class Mod
         for (var i = 0; i < ZoneSegments; i++)
             if (!float.IsNaN(_zonePoints[i].X) && (lowest < 0 || _zonePoints[i].Y > _zonePoints[lowest].Y)) lowest = i;
         if (lowest < 0 || !label) return;
-        var (text, at) = ($"{radius * (nozzle ? ReachFactor(Math.Cos(2 * Math.PI * lowest / ZoneSegments)) : 1):F0} m", _zonePoints[lowest] + new float2(6, -20));
-        list.AddText(at + new float2(1, 1), new byte4(0, 0, 0, 200), text);   // a shadow, to stay readable on bright ground
-        list.AddText(at, new byte4((byte)Math.Min(255, color.X + 60), (byte)Math.Min(255, color.Y + 60), (byte)Math.Min(255, color.Z + 60), 255), text);   // brighter than the line, or it is lost over forest
+        Label(list, _zonePoints[lowest] + new float2(6, -20), color, $"{radius * (nozzle ? ReachFactor(Math.Cos(2 * Math.PI * lowest / ZoneSegments)) : 1):F0} m");
     }
 
     private readonly HashSet<Part> _drawnEngines = new(ReferenceEqualityComparer.Instance);
@@ -391,12 +326,7 @@ public partial class Mod
             if (i < ZoneSegments && !float.IsNaN(_zonePoints[i].X) && (lowest < 0 || _zonePoints[i].Y > _zonePoints[lowest].Y)) { lowest = i; lowestReach = reach; }
         }
         DrawOutline(list, _zonePoints, color);
-        if (lowest >= 0)   // how far it reaches from an engine
-        {
-            var (text, at) = ($"{lowestReach:F0} m", _zonePoints[lowest] + new float2(6, -20));
-            list.AddText(at + new float2(1, 1), new byte4(0, 0, 0, 200), text);   // a shadow, to stay readable on bright ground
-            list.AddText(at, new byte4((byte)Math.Min(255, color.X + 60), (byte)Math.Min(255, color.Y + 60), (byte)Math.Min(255, color.Z + 60), 255), text);
-        }
+        if (lowest >= 0) Label(list, _zonePoints[lowest] + new float2(6, -20), color, $"{lowestReach:F0} m");   // how far it reaches from an engine
         return center;
     }
 

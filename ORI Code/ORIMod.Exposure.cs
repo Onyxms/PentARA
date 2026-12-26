@@ -47,12 +47,23 @@ public partial class Mod
 
     private void Announce(string id, double dose)
     {
+        NoteSmell(id, dose);
         var level = LevelOf(dose);
         _announced.TryGetValue(id, out var before);
         if (level == ExposureLevel.Safe) { if (dose <= 0) _announced.Remove(id); return; }
         if (level <= before) return;
         _announced[id] = level;
         _toWarn[id] = level;   // shown together with the others, see ShowWarnings
+    }
+
+    private readonly HashSet<string> _onSite = new();          // kittens on contaminated ground, so each visit is announced once
+    private readonly List<string> _toWarnGround = new();       // kittens that walked onto it since the last warning on screen
+
+    // Contaminated ground looks like any other ground, so stepping onto it is announced before it has done much harm
+    private void NoteGround(string id, double rate)
+    {
+        if (rate <= 0) { _onSite.Remove(id); _toWarnGround.Remove(id); }
+        else if (rate > 0.02 && _onSite.Add(id)) _toWarnGround.Add(id);   // not for a paw over the very edge
     }
 
     private readonly Dictionary<string, ExposureLevel> _toWarn = new();   // kittens that got worse since the last warning on screen
@@ -63,22 +74,31 @@ public partial class Mod
     // over a crowded launch site fills the screen
     private void ShowWarnings(long now)
     {
-        if (_toWarn.Count == 0) return;
+        if (_toWarn.Count == 0 && _toWarnGround.Count == 0) return;
         if (now - _lastWarning < WarningGapMs) return;
         try
         {
             foreach (var level in new[] { ExposureLevel.Critical, ExposureLevel.Warning })
             {
                 var names = _toWarn.Where(w => w.Value == level).Select(w => w.Key).ToList();   // the dead have a message of their own
+                if (names.Count > 0 && level == ExposureLevel.Warning) PlayChime();   // has a switch of its own, also with the message off
                 if (names.Count == 0 || !(level == ExposureLevel.Critical ? CriticalWarnings : ExposureWarnings)) continue;
-                var who = names.Count <= 3 ? string.Join(", ", names) : $"{names[0]}, {names[1]} and {names.Count - 2} others";
+                var who = Together(names);
                 TimedAlert.CreateWarning(level == ExposureLevel.Critical ? $"{who}: CRITICAL pentaborane exposure" : $"{who}: pentaborane exposure, move away", 6);
+                _lastWarning = now;
+            }
+            if (_toWarnGround.Count > 0 && ExposureWarnings)
+            {
+                TimedAlert.CreateWarning($"{Together(_toWarnGround)}: standing on contaminated ground, move away", 6);
                 _lastWarning = now;
             }
         }
         catch (Exception e) { Log($"exposure warning error: {e.Message}"); }
         _toWarn.Clear();
+        _toWarnGround.Clear();
     }
+
+    private static string Together(List<string> names) => names.Count <= 3 ? string.Join(", ", names) : $"{names[0]}, {names[1]} and {names.Count - 2} others";
 
     // ---------------------------------------------------------------- danger zone
 
@@ -107,9 +127,10 @@ public partial class Mod
     // ---------------------------------------------------------------- last words
 
     // What did it. Decides which messages fit.
-    internal enum DeathCause { Exhaust, Cloud, Ground }
+    internal enum DeathCause { Exhaust, Cloud, Ground, Fire }
 
     // The game's "... was killed in action!" is replaced by one of these, with {0} for the kitten's name.
+    // (or by a message with parts that change, see ORIMod.MixedDeaths.cs)
     // To add one, write a whole sentence in the list it fits. Keep it to one line on screen (about 90 characters).
     private static readonly string[] AnyDeath =
     {
@@ -170,22 +191,46 @@ public partial class Mod
         "{0} found a warm spot to nap. It was warm for a reason.",
         "{0} went back for the good pieces. There were no good pieces.",
     };
+    // The fire was faster than the poison, so none of the jokes about breathing it in fit here
+    private static readonly string[] FireDeath =
+    {
+        "{0} was briefly the brightest kitten in the program.",
+        "{0} has been cooked evenly on all sides.",
+        "{0} wondered how hot the fire was. Very.",
+        "{0} always wanted to be a star. It lasted about a second.",
+        "{0} had front row seats to the explosion. The row was too far forward.",
+        "{0} had a suit rated for space. Not for this.",
+        "{0} found the warmest spot on the launch site.",
+        "{0} is now a warm glow in all our hearts.",
+        "{0} did not have time for last words.",
+        "{0} reached the fireball before the poison could. A small victory.",
+    };
+    private const string PlainFireDeath = "{0} was caught in the fireball!";
     private const string PlainDeath = "{0} was killed by pentaborane poisoning!";
     private const double SpecialDeathChance = 0.5;
     private static string _lastDeath = "";   // so the same joke does not come twice in a row
 
     private static string DeathMessage(string kitten, DeathCause cause)
     {
-        var line = PlainDeath;
+        var line = cause == DeathCause.Fire ? PlainFireDeath : PlainDeath;
         if (SpecialDeathMessages && Random.Shared.NextDouble() < SpecialDeathChance)
         {
-            var fitting = cause switch { DeathCause.Exhaust => ExhaustDeath, DeathCause.Ground => GroundDeath, _ => CloudDeath };
+            var mixed = Random.Shared.NextDouble() < MixedDeathChance;   // with parts that change, see ORIMod.MixedDeaths.cs
+            var any = cause == DeathCause.Fire ? Array.Empty<string>() : mixed ? AnyMixed : AnyDeath;
+            var fitting = cause switch
+            {
+                DeathCause.Exhaust => mixed ? ExhaustMixed : ExhaustDeath,
+                DeathCause.Fire => mixed ? FireMixed : FireDeath,
+                DeathCause.Ground => mixed ? GroundMixed : GroundDeath,
+                _ => mixed ? CloudMixed : CloudDeath,
+            };
             do
             {
-                var pick = Random.Shared.Next(AnyDeath.Length + fitting.Length);
-                line = pick < AnyDeath.Length ? AnyDeath[pick] : fitting[pick - AnyDeath.Length];
+                var pick = Random.Shared.Next(any.Length + fitting.Length);
+                line = pick < any.Length ? any[pick] : fitting[pick - any.Length];
             } while (line == _lastDeath);
-            _lastDeath = line;
+            _lastDeath = line;   // with its choices still open: the same joke with other words is still the same joke
+            line = Mix(line);
         }
         return line.Replace("{0}", kitten);
     }

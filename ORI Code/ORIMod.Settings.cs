@@ -37,7 +37,8 @@ public partial class Mod
     {
         nameof(DirectionalExhaust), nameof(ExhaustReach), nameof(ExhaustSideReach), nameof(ExhaustConeDegrees),
         nameof(ContaminationEnabled), nameof(ContaminationHours), nameof(ContaminationKillSeconds), nameof(ContaminationRadiusScale),
-        nameof(SuitProtectionEnabled), nameof(SuitProtection), nameof(LifetimeExposureEnabled), nameof(LifetimeEffect),
+        nameof(SuitProtectionEnabled), nameof(SuitProtection),
+        nameof(LifetimeExposureEnabled), nameof(LifetimeEffect),
     };
 
     private static bool IsSetting(string name) => Tunables.Contains(name) && (DevVersion || !ExperimentalSettings.Contains(name));
@@ -49,6 +50,7 @@ public partial class Mod
     private static readonly Dictionary<string, (double From, double To)> Limits = new()
     {
         [nameof(Radius)] = (10, 500), [nameof(DebrisMinutes)] = (1, 60), [nameof(ContaminationHours)] = (1, 240), [nameof(SuitProtection)] = (0, 0.95),
+        [nameof(BlastStrength)] = (0.1, 3), [nameof(SoundVolume)] = (0, 100),
     };
 
     private static double WithinLimits(string name, double value)
@@ -98,9 +100,10 @@ public partial class Mod
 
     private static void ResetSettings()
     {
-        foreach (var (name, value) in _defaults) if (name != nameof(GuideSeen)) SettingField(name)?.SetValue(null, value);
+        foreach (var (name, value) in _defaults) if (name is not (nameof(GuideSeen) or nameof(SetupDone))) SettingField(name)?.SetValue(null, value);
         _chosen.Clear();
         _saveSettingsIn = 0;
+        SettingChanged(nameof(SetupDone));
         SettingChanged(nameof(GuideSeen));   // whoever ticked the guide away does not get it back with a reset
     }
 

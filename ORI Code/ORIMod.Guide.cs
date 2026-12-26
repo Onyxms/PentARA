@@ -4,7 +4,8 @@ using KSA;
 
 namespace PentARA;
 
-// A short guide, shown when a world is first open after the game starts, until the player ticks "Don't show this again". It can be opened again from the menu.
+// The basics of pentaborane: on the left of the first-start window (ORIMod.Setup.cs), and in a window of its own that opens from the menu, or
+// when a world is first open after the game starts and the player has not seen it yet.
 public partial class Mod
 {
     private static bool GuideSeen = false;
@@ -12,88 +13,120 @@ public partial class Mod
 
     private void GuideUpdate()
     {
+        if (SetupUpdate()) return;
         if (!GuideSeen && !_guideDone && !_guideOpen && Universe.CurrentSystem != null && !Program.EditorFlag) _guideOpen = true;
         if (_guideOpen) DrawGuide();
     }
 
     private void DrawGuide()
     {
+        var s = Unit;
         var screen = ImGui.GetMainViewport();
-        var em = ImGui.GetFontSize();
-        var size = new float2(em * 34, 0);
-        ImGui.SetNextWindowSize(size, ImGuiCond.Always);
-        ImGui.SetNextWindowPos(screen.Pos + screen.Size * new float2(0.5f, 0.52f), ImGuiCond.Appearing, new float2(0.5f, 0.5f));
-        if (!_guideShown) ImGui.SetNextWindowFocus();   // in front of the instruments
+        var most = screen.WorkSize - new float2(32, 32);
+        ImGui.SetNextWindowPos(screen.GetCenter(), ImGuiCond.Appearing, new float2(0.5f, 0.5f));
+        if (!_guideShown) ImGui.SetNextWindowFocus();   // in front of the menu and the instruments
+        KeepInFront();
         _guideShown = true;
-        var open = true;
-        if (ImGui.Begin("Welcome to PentARA", ref open, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoCollapse))
+        bool open = true, done = false;
+        if (ConsoleStyle.BeginWindow("PentARA guide", "THE BASICS", "PNT-B5", $"{ModName} v{Version}", ref open, new float2(Math.Min(560 * s, most.X), Math.Min(620 * s, most.Y)),
+                ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse, ImGuiCond.Always))
         {
-            ImGui.TextWrapped("Pentaborane is a strong, green-burning fuel, and very poisonous. Kittens inside a capsule are safe. Kittens outside are not.");
-            GuidePicture(em);
-            Point(NozzleFiring, $"A firing engine kills within {InstantRadius:F0} m, and poisons within {Radius:F0} m.");
-            Point(CloudZone, $"A broken or exploded tank leaves a poison cloud for {Math.Min(CloudSeconds, LeakSeconds):F0} to {Math.Max(CloudSeconds, LeakSeconds):F0} seconds.");
-            if (IgnitionEnabled) Point(SiteZone, $"In air it also catches fire, and the rocket explodes {CookOffSeconds:F0} seconds later.");
-            Point(new byte4(165, 242, 140, 255), "Moved away in time? The poison wears off by itself.");
-            ImGui.Spacing();
-            if (ImGui.Checkbox("Show the danger zones in flight", ref ShowExposureRadius)) SettingChanged(nameof(ShowExposureRadius));
-            HelpMark("Draws how far the poison reaches from every engine and cloud.");   // only on the (?), so it does not cover the buttons
-            if (ImGui.Checkbox("Don't show this again", ref GuideSeen)) SettingChanged(nameof(GuideSeen));
-            ImGui.Separator();
-            if (ImGui.Button("Got it")) open = false;
-            ImGui.SameLine();
-            if (ImGui.Button("Open the PentARA menu")) { _menuOpen = true; open = false; }
-            ImGui.SameLine();
-            ImGui.TextDisabled("Also under Mods at the top");
+            try
+            {
+                ConsoleStyle.PushWidgetStyle();
+                try
+                {
+                    var layout = ConsoleStyle.CurrentLayout;
+                    var pad = ConsoleStyle.ContentPaddingPx;
+                    ConsoleStyle.BeginBody("PentARAGuide", layout.BodyPos + new float2(pad, pad), layout.BodySize - new float2(pad * 2, pad * 2));
+                    Basics(s, true);
+                    ConsoleStyle.EndBody();
+                    ConsoleStyle.BeginFooter();
+                    ConsoleStyle.FooterStatus("ALSO UNDER MODS > PENTARA", false);
+                    var ok = 94 * s;
+                    ConsoleStyle.FooterRightAlign(ConsoleWidgets.ButtonWidth("ALL OPTIONS") + ok + ImGui.GetStyle().ItemSpacing.X);
+                    if (ConsoleWidgets.Button("ALL OPTIONS")) _menuOpen = done = true;
+                    ImGui.SameLine();
+                    done |= ConsoleWidgets.PrimaryButton("GOT IT", new float2(ok, ConsoleStyle.FrameHeightPx));
+                    ConsoleStyle.EndFooter();
+                }
+                finally { ConsoleStyle.PopWidgetStyle(); }
+            }
+            finally { ConsoleStyle.EndWindow(); }
         }
-        ImGui.End();
-        if (open) return;
+        if (open && !done) return;
         _guideOpen = _guideShown = false;
         _guideDone = true;
+        if (!GuideSeen) { GuideSeen = true; SettingChanged(nameof(GuideSeen)); }
     }
 
+    private static void Basics(float s, bool alone)
+    {
+        if (!alone) ConsoleWidgets.RegionHeader("The basics");
+        Words("Pentaborane is a strong, green-burning fuel, and very poisonous. Kittens inside a capsule are safe. Kittens outside are not.");
+        ImGui.Dummy(new float2(0, 2 * s));
+        GuidePicture(s);
+        ImGui.Dummy(new float2(0, 2 * s));
+        Point(NozzleFiring, $"A firing engine kills within {InstantRadius * ReachFactor(1):F0} m, poisons within {Radius * ReachFactor(1):F0} m.");
+        Point(CloudZone, $"A broken or exploded tank leaves a poison cloud for {Math.Min(CloudSeconds, LeakSeconds):F0} to {Math.Max(CloudSeconds, LeakSeconds):F0} seconds.");
+        if (IgnitionEnabled) Point(SiteZone, $"In air it also catches fire, and the rocket explodes {CookOffSeconds:F0} seconds later.");
+        Point(Bright(ConsoleStyle.Positive), "Moved away in time? The poison wears off by itself.");
+        if (!alone) return;
+        ConsoleWidgets.BeginRow("Show the danger zones in flight");
+        DrawSwitch(nameof(ShowExposureRadius), ref ShowExposureRadius, false);
+        ConsoleWidgets.EndRow();
+    }
+
+    private static byte4 Bright(float4 c) => new((byte)(c.X * 255), (byte)(c.Y * 255), (byte)(c.Z * 255), 255);
+
+    // A line of text with a small square in its colour
     private static void Point(byte4 color, string text)
     {
-        PlainText("-", Solid(color));
-        ImGui.SameLine();
-        ImGui.TextWrapped(text);
+        var s = Unit;
+        var from = ImGui.GetCursorScreenPos();
+        var side = 10 * s;
+        var top = from + new float2(0, (ImGui.GetFontSize() - side) * 0.5f + 1);
+        ImGui.GetWindowDrawList().AddRectFilled(top, top + new float2(side, side), Ink(color));
+        ImGui.Indent(20 * s);
+        Words(text);
+        ImGui.Unindent(20 * s);
     }
 
     // A rocket engine with its two zones and three kittens. Not to scale: the real zones are too different in size.
-    private static void GuidePicture(float em)
+    private static void GuidePicture(float s)
     {
         var list = ImGui.GetWindowDrawList();
         var at = ImGui.GetCursorScreenPos();
-        var size = new float2(ImGui.GetContentRegionAvail().X, em * 9);
+        var size = new float2(ConsoleStyle.ContentAvailWidth(), 224 * s);
         ImGui.Dummy(size);
-        list.AddRectFilled(at, at + size, new byte4(18, 24, 30, 255), 6, ImDrawFlags.None);
-        list.PushClipRect(at, at + size, true);
-        var engine = at + new float2(size.X * 0.42f, size.Y * 0.45f);
-        float big = em * 9.5f, small = em * 2.6f;
-        list.AddCircleFilled(engine, big, WithAlpha(NozzleFiring, 28), 64);
-        list.AddCircle(engine, big, NozzleFiring, 64, 2);
-        list.AddCircleFilled(engine, small, WithAlpha(NozzleFiring, 80), 48);
-        list.AddCircle(engine, small, NozzleFiring, 48, 2);
-        // tank, bell, flame
-        list.AddTriangleFilled(engine + new float2(-em * 0.55f, em * 0.3f), engine + new float2(em * 0.55f, em * 0.3f), engine + new float2(0, em * 2.7f), new byte4(120, 255, 110, 200));
-        list.AddTriangleFilled(engine + new float2(-em * 0.28f, em * 0.3f), engine + new float2(em * 0.28f, em * 0.3f), engine + new float2(0, em * 1.6f), new byte4(240, 255, 235, 255));
-        list.AddTriangleFilled(engine + new float2(0, -em * 0.9f), engine + new float2(-em * 0.65f, em * 0.35f), engine + new float2(em * 0.65f, em * 0.35f), new byte4(95, 100, 108, 255));
-        list.AddRectFilled(engine + new float2(-em * 0.8f, -em * 4.5f), engine + new float2(em * 0.8f, -em * 0.6f), new byte4(205, 208, 212, 255), 3, ImDrawFlags.None);
-        Kitten(list, engine + new float2(-em * 1.6f, em * 0.4f), em, $"{InstantRadius:F0} m: dies at once", new float2(-em * 2.6f, em * 2.6f));
-        Kitten(list, engine + new float2(em * 6.2f, em * 1.2f), em, "poisoned", new float2(-em * 1.6f, em * 0.8f));
-        Kitten(list, engine + new float2(em * 13f, em * 1.2f), em, $"past {Radius:F0} m: safe", new float2(-em * 2.9f, em * 0.8f));
+        ConsoleWidgets.InputWell(at, size);
+        list.PushClipRect(at + new float2(1, 1), at + size - new float2(1, 1), true);
+        ConsoleStyle.PushSignatureFont();
+        var engine = at + new float2(size.X * 0.37f, size.Y * 0.46f);
+        var big = size.X * 0.31f;
+        var small = 50 * s;
+        list.AddCircleFilled(engine, big, Ink(NozzleFiring, 0.13f), 64);
+        list.AddCircle(engine, big, Ink(NozzleFiring), 64, 1.5f * s);
+        list.AddCircleFilled(engine, small, Ink(NozzleFiring, 0.3f), 48);
+        list.AddCircle(engine, small, Ink(NozzleFiring), 48, 1.5f * s);
+        Rocket(list, engine, s);
+        // every kitten stands in the middle of its own zone, so that none of them touches a line or the rocket
+        void Stand(float x, float y, float r, Mood mood, string text, float4 color)
+        {
+            var spot = engine + new float2(x, y);
+            Kitten(list, spot, r, mood);
+            Write(list, spot + new float2(0, r + 5 * s), text, color, 0.5f);
+        }
+        float head = 14 * s, wide = KittenWide * head;
+        var tiny = 10.5f * s;                                                                       // between the rocket and the line of the small zone
+        Stand(-31 * s, 5 * s, tiny, Mood.Dead, "", ConsoleStyle.Danger);
+        Write(list, engine + new float2(0, small + 5 * s), $"{InstantRadius * ReachFactor(1):F0} m: dies at once", ConsoleStyle.Danger, 0.5f);
+        Stand((small + big) * 0.5f, 10 * s, Math.Min(head, (big - small) * 0.5f / KittenWide - 4 * s), Mood.Sick, "poisoned", ConsoleStyle.Pending);
+        var safe = $"past {Radius * ReachFactor(1):F0} m: safe";
+        var right = at.X + size.X - engine.X;
+        Stand(Math.Max(big + wide + 4 * s, Math.Min(big * 1.5f, right - ImGui.CalcTextSize(safe).X * 0.5f - 8 * s)), 10 * s, head, Mood.Well, safe, ConsoleStyle.Positive);
+        ConsoleStyle.PopFont();
         list.PopClipRect();
-    }
-
-    private static void Kitten(ImDrawListPtr list, float2 at, float em, string text, float2 label)
-    {
-        var fur = new byte4(245, 245, 245, 255);
-        var r = em * 0.42f;
-        list.AddTriangleFilled(at + new float2(-r, -r * 0.3f), at + new float2(-r * 0.1f, -r * 0.8f), at + new float2(-r * 0.9f, -r * 1.6f), fur);
-        list.AddTriangleFilled(at + new float2(r, -r * 0.3f), at + new float2(r * 0.1f, -r * 0.8f), at + new float2(r * 0.9f, -r * 1.6f), fur);
-        list.AddCircleFilled(at, r, fur, 20);
-        list.AddCircleFilled(at + new float2(-r * 0.4f, -r * 0.1f), r * 0.16f, new byte4(20, 20, 20, 255), 8);
-        list.AddCircleFilled(at + new float2(r * 0.4f, -r * 0.1f), r * 0.16f, new byte4(20, 20, 20, 255), 8);
-        list.AddText(at + label, fur, text);
     }
 
     private static byte4 WithAlpha(byte4 c, byte a) => new(c.X, c.Y, c.Z, a);

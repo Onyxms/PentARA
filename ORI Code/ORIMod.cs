@@ -15,9 +15,9 @@ public partial class Mod
 
     // The release this build belongs to. "-preview" until it is released.
 #if !DEV
-    private const string Version = "0.3.2";
+    private const string Version = "0.4.0";
 #else
-    private const string Version = "0.3.2-dev";   // built with -p:Dev=true: has the experimental options
+    private const string Version = "0.4.0-dev";   // built with -p:Dev=true: has the experimental options
 #endif
 
     // ---- settings you choose ----
@@ -112,6 +112,8 @@ public partial class Mod
 
     // The explosions in the mod's Explosions.xml
     private const string GreenExplosionId = "PentARA_Explosion_ConflagrationGreen";
+    private const string MixedExplosionId = "PentARA_Explosion_ConflagrationMixed";   // two fuels in one fireball
+    private const double MixedFrom = 0.2, MixedTo = 0.8;   // the share of pentaborane that makes a mixed explosion
     private const string GreenSmallFireId = "PentARA_SmallFireGreen";   // also the fire when a leak ignites
     private const string GreenPopId = "PentARA_PopSmallExplosionGreen";
     private const string VentExplosionId = "PentARA_TankVent";
@@ -205,6 +207,12 @@ public partial class Mod
         // 4. a failed pentaborane tank vents a lingering cloud
         Patch(harmony, typeof(PartFailureEvent), "Apply", nameof(FailurePrefix), nameof(FailurePostfix), "tank vent patch");
         InstallDebrisPatch(harmony);   // and pieces that come off are remembered (ORIMod.Debris.cs)
+
+        // 4b. parts that a blast hits are broken at the game's own safe moment (ORIMod.Blast.cs)
+        Patch(harmony, typeof(InputEvents), "ApplyInputEvents", null, nameof(BlastPostfix), "blast damage patch");
+
+        InstallFireballPatch(harmony);   // 4c. the fire of an explosion kills (ORIMod.Fireball.cs)
+        InstallSparksPatch(harmony);     // 4d. green sparks when a boron engine starts or stops (ORIMod.Sparks.cs)
 
         // 5. loading a save starts with a clean slate, then gets back what the mod kept with that save
         Patch(harmony, typeof(Universe), "DeserializeSave", null, nameof(SaveLoadedPostfix), "save load patch");
@@ -328,6 +336,7 @@ public partial class Mod
             if (vehicle == null) return;
 
             RememberReleasedFuel(vehicle, __0.Part);        // measured now, while the tanks are still full (ORIMod.FuelMix.cs)
+            Blast(vehicle, __0.Part, __0.PropellantMassKg, __0.AmbientPressurePa);   // any fuel (ORIMod.Blast.cs)
             // most parts hold no pentaborane, so they stop here without a look at the rest of the vehicle
             if (ReleasedFuel(vehicle, __0.Part) is { MassKnown: true } mix ? mix.PentaboraneKg <= 0 : !IsPentaVehicle(vehicle)) return;
             if (__0.Part == null) ReleaseCloud(vehicle, null, PentaboraneReleased(vehicle, null, __0.PropellantMassKg));
@@ -380,8 +389,11 @@ public partial class Mod
             else if (double.IsNaN(share)) share = vehicle != null && IsPentaVehicle(vehicle) ? 1 : 0;   // unreadable tanks: go by the vehicle
             else if (fuel.Value.PentaboraneKg < MinGreenKg) share = 0;
 
+            // two big fireballs on one spot hide each other, so a fairly even mixture gets a single one in between
+            var mixed = __0 == "Explosion_Conflagration" && share is >= MixedFrom and <= MixedTo;
+
             if (share > 0 || LogEveryExplosion)
-                Log($"explosion {__0} -> {(share <= 0 ? "unchanged" : share >= 0.98 ? green : $"both ({share:P0} green)")} on {vehicle?.Id ?? "(no vehicle)"} part {part?.Id ?? "(whole vehicle)"}: released {fuel}");
+                Log($"explosion {__0} -> {(share <= 0 ? "unchanged" : share >= 0.98 ? green : mixed ? $"{MixedExplosionId} ({share:P0} pentaborane)" : $"both ({share:P0} green)")} on {vehicle?.Id ?? "(no vehicle)"} part {part?.Id ?? "(whole vehicle)"}: released {fuel}");
             if (share <= 0) return;
 
             if (vehicle != null)
@@ -393,6 +405,7 @@ public partial class Mod
             }
 
             if (share >= 0.98) { __0 = green; return; }
+            if (mixed) { __0 = MixedExplosionId; return; }
 
             // both fuels: the green explosion for the pentaborane, and the game's own for the rest, each sized by its share
             var mine = __1;
@@ -624,6 +637,9 @@ public partial class Mod
         _saveLoaded = false;
         _world = Universe.CurrentSystem;
         _lastSimTime = double.NaN;
+        _blastDamage.Clear();
+        _blastHit.Clear();
+        lock (_fireballs) _fireballs.Clear();
         _clouds.Clear();
         _newClouds.Clear();
         _exposure.Clear();
@@ -635,6 +651,9 @@ public partial class Mod
         _vehicles.Clear();
         _scanned = false;
         _announced.Clear();
+        _smelled.Clear();
+        _onSite.Clear();
+        _toWarnGround.Clear();
         _toWarn.Clear();
         _spared.Clear();
         _causes.Clear();
@@ -697,6 +716,8 @@ public partial class Mod
         if (_clouds.Count > MaxClouds) _clouds.RemoveRange(0, _clouds.Count - MaxClouds);
         var gameNow = Universe.GetElapsedSeconds();
         AgeSites(gameNow);
+        bool fire;
+        lock (_fireballs) fire = _fireballs.Count > 0;
         bool sites;
         lock (_sites) sites = ContaminationEnabled && _sites.Count > 0;
 
@@ -715,13 +736,13 @@ public partial class Mod
             {
                 _stale.Clear();
                 foreach (var kv in _exposure) if (!_present.Contains(kv.Key)) _stale.Add(kv.Key);
-                foreach (var n in _stale) { _exposure.Remove(n); _lastDoseLog.Remove(n); _announced.Remove(n); _toWarn.Remove(n); _spared.Remove(n); _causes.Remove(n); }
+                foreach (var n in _stale) { _exposure.Remove(n); _lastDoseLog.Remove(n); _announced.Remove(n); _smelled.Remove(n); _onSite.Remove(n); _toWarn.Remove(n); _spared.Remove(n); _causes.Remove(n); }
             }
         }
 
         // 3. each EVA kitten's dose (skipped entirely when nothing can hurt anyone and nobody is recovering)
         _victims.Clear();
-        if (_kittens.Count > 0 && (_sources.Count > 0 || _clouds.Count > 0 || sites || _exposure.Count > 0))
+        if (_kittens.Count > 0 && (_sources.Count > 0 || _clouds.Count > 0 || sites || fire || _exposure.Count > 0))
         {
             foreach (var kitten in _kittens)
             {
@@ -751,6 +772,7 @@ public partial class Mod
                 }
 
                 var siteRate = sites ? SiteRate(kitten, gameNow) : 0;
+                NoteGround(id, siteRate);
 
                 // dose: 0 = unharmed, 1 = lethal
                 _exposure.TryGetValue(id, out var dose);
@@ -779,6 +801,12 @@ public partial class Mod
                     dose += step * siteRate / ContaminationKillSeconds * weakness;
                     exposed = true;
                 }
+                var burned = fire && InFireball(kitten, gameNow);
+                if (burned)
+                {
+                    dose = Math.Max(dose, 1);   // inside the fire: nothing to wait for
+                    exposed = true;
+                }
                 if (exposed && dose > before) _lifetime[id] = (_lifetime.TryGetValue(id, out var past) ? past : 0) + Math.Min(dose, 1) - Math.Min(before, 1);
                 if (exposed)
                 {
@@ -786,6 +814,7 @@ public partial class Mod
                     var fromCloud = cloudRate / CloudKillSeconds;
                     var fromGround = siteRate / ContaminationKillSeconds;
                     _causes[id] = exhaustRate > 0 && exhaustRate >= fromCloud ? DeathCause.Exhaust : fromCloud >= fromGround ? DeathCause.Cloud : DeathCause.Ground;
+                    if (burned) _causes[id] = DeathCause.Fire;
                 }
                 else dose = Math.Max(0, dose - RecoverRate * step);
 
@@ -818,6 +847,8 @@ public partial class Mod
             if (_clouds[i].Age >= _clouds[i].Life) _clouds.RemoveAt(i);
         }
 
+        var fires = AgeFireballs(gameNow);
+
         ShowWarnings(now);
 
         // 4. fires: after a delay the fire has spread through the connected tanks and the whole vehicle goes up
@@ -845,7 +876,7 @@ public partial class Mod
                 continue;
             }
             Log($"the fire has spread: {id} cooks off");
-            if (_explodeDeferred != null) _explodeDeferred.Invoke(null, new object?[] { id, null });   // queued for the game's next safe moment
+            if (!CookOffTanks(target) && _explodeDeferred != null) _explodeDeferred.Invoke(null, new object?[] { id, null });   // queued for the game's next safe moment
         }
 
         // 5. queue the victims for removal (never change the list while looping)
@@ -857,7 +888,7 @@ public partial class Mod
             _lifetime.TryRemove(kitten.Id, out _);
             _poisoned[kitten.Id] = _causes.TryGetValue(kitten.Id, out var cause) ? cause : DeathCause.Cloud;
             _causes.Remove(kitten.Id);
-            _announced.Remove(kitten.Id);   // a new kitten can get the same name, and is warned again
+            _announced.Remove(kitten.Id); _smelled.Remove(kitten.Id); _onSite.Remove(kitten.Id);   // a new kitten can get the same name, and is warned again
             _pending.Add(kitten.Id);
             if (_destroyDeferred != null)
                 _destroyDeferred.Invoke(null, new object[] { kitten.Id });   // removed at the game's next safe moment
@@ -868,7 +899,7 @@ public partial class Mod
         // with nothing to watch, the next checks come less often
         bool burningNow;
         lock (_burning) burningNow = _burning.Count > 0;
-        _idle = _pentaBuild.Count == 0 && _clouds.Count == 0 && _newClouds.IsEmpty && !burningNow && !sites && _exposure.Count == 0 && _pending.Count == 0;
+        _idle = _pentaBuild.Count == 0 && _clouds.Count == 0 && _newClouds.IsEmpty && !burningNow && !sites && fires == 0 && _exposure.Count == 0 && _pending.Count == 0;
     }
 
     // What a vehicle carries. Looked at again only every PentaRecheckMs, because tanks and engines rarely change.

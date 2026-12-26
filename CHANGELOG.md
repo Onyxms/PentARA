@@ -2,6 +2,50 @@
 
 All notable changes to PentARA (Pentaborane Advanced Rocketry Applications). Version numbers match the releases on GitHub.
 
+## \[0.4.0] - 2026-12-26
+
+**Mix and Match**
+
+### Added
+
+* **B5-V Venture**, PentARA's own vacuum engine: a modelled engine with a gunmetal body and a large, dark grey bell, and steel pipes and pumps that look like the real thing, for upper stages and long trips.
+The most efficient pentaborane engine: 382 s in vacuum, with about 660 kN of thrust. It comes with a mounting ring, or pipes to hang it straight under a tank.
+* **Danger zones in the vehicle editor** (off by default): shows how far kittens have to stay from the pentaborane engines of the
+craft you are building.
+* **A warning when a kitten steps onto contaminated ground** (development versions, with lasting contamination on).
+* **A mixed explosion** for rockets that carry both pentaborane and another fuel: one yellow-green fireball, with green embers
+among the orange sparks.
+* **Green sparks.** When an engine that burns pentaborane starts or stops, the sparks from its nozzle are now green instead of gold. This goes by the fuel, so every boron engine gets them.
+* **Deadly fireballs**: a kitten inside the fire of a pentaborane explosion now dies at once, instead of a few seconds later of the poison.
+The deadly area is the fire you see, so a big explosion reaches further than a small one. It has its own death messages, and a switch in the PentARA
+menu ("Fireballs kill at once").
+* **Explosions damage parts** (on by default): a big explosion breaks the parts around it, a smaller one only
+what is close by, and a small one nothing. It depends on how much fuel went up, how far away a part is, how strong the part is, and
+whether there is air. It works for every fuel, and has a strength slider.
+* **Death messages that mix and match**: parts of the sentence change, which makes 400 more of them. Half of the special messages are
+mixed, the other half are the whole jokes from before.
+* **Warning sounds:** a chime when a kitten is exposed, and an alarm that keeps beeping while one is critical. Each has its own switch in the
+PentARA menu, with a volume slider for both that also turns them off. They follow the interface volume in the game's settings as well.
+* **Smell jokes:** a kitten notices what pentaborane really smells like, sour milk, just before the first warning. Exhaust smells of bitter smoke and a
+spill of something old and sour. The sentences change, which makes about 100 messages. It has its own switch in the PentARA menu.
+* **A new menu that looks like the game:** the options are on pages (Poison, Explosions, Messages and so on), with a search bar on top. Point at an option, and the right side shows what it does: a drawing with your own numbers, a few words, and what the levels Relaxed, Normal and Realistic make of it. A white mark shows what you changed, with a button to put it back. Below that, graphs show the last 2 minutes of your rocket: a kitten's poison, the fuel and the battery. On the left is your rocket cut open, with what is left in every tank, solid boosters and thrusters included. Both adapt to the size of the window.
+* **A new first-start window:** the basics of pentaborane on the left, and on the right the few choices that matter most: how dangerous it is, which messages and sounds you want, and the danger zone colours, also for colour-blind players. It takes the place of the two windows you got after each other. The page Display in the PentARA menu brings it back. The rocket in its picture is the Vector ID with the Verdure engine, and the kittens beside it look the way they feel there: well, poisoned or dead.
+* **A switch for the test bridge** in the PentARA menu.
+* **Works with the KSA update 2026.12.16** (tested), and still with 2026.12.7.
+* Four tools for modders: `tools/data-check` finds mistakes in the data files, and `tools/fuel-compare` compares pentaborane
+with the other fuels. `tools/mesh-thin` takes triangles out of a model that nobody can see, and `tools/texture-pack` turns PNG textures into the compressed kind the game uses.
+
+### Lighter
+
+* The engine textures are stored the way the game stores its own. They look the same, and need less VRAM.
+
+### Bug fixes
+
+* The green flame no longer shows a checkered pattern when it stretches out in thin air, for example during re-entry. The game now looks at it more closely, at no cost you would notice.
+* **A rocket that carries pentaborane and peroxide (HTP) explodes green.** The peroxide was counted as a second fuel, so the explosion was mostly orange.
+* On a very small game window, the welcome window no longer opens outside the game: it gets a scroll bar instead.
+* For people who build the mod themselves: `dotnet build -p:KsaDir="..."` works again. It said that KSA.dll was not found unless the folder ended in a backslash.
+
 ## \[0.3.2] - 2026-12-20
 
 ### Bug fixes

@@ -1,0 +1,263 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Assets>
+  <!--B5-V Venture: PentARA's own vacuum engine, modelled and textured by Onyx.
+
+      Model and textures: baked from the Blender file into one texture set, 1.6 times as big as in Blender, like the Verdure.
+
+      Its job is efficiency: the most push from every kilogram of fuel, not the most push. The Verdure is the strong one.
+
+      Where the numbers come from:
+        Reaction             Pentaborane + oxygen at 2.1, like the other engines, from the CEA tables.
+        MaxPressure          100 bar, with a gas generator like the other engines.
+        AreaRatio            165, a real vacuum nozzle. A real engine with a gas generator, the Merlin Vacuum, has about the same
+                             nozzle and pressure. In the game that makes 382 s and 652 kN in vacuum (LR91-P Vac: 360 s, 940 kN).
+        FxExitDiameter       1.50 m, the bell as modelled (0.94 m) times 1.6. The LR91 Vac's is 1.44 m.
+        ExitDiameter         2.61 m, the LR91 Vac's 2.5 m made bigger by the same share.
+        Mass                 220 kg: about what the LR91 Vac weighs, with more bell and less pump.
+        ExpansionEfficiency, TurbineInletTemperature, TurbomachineryEfficiency
+                             As explained in PentARAEngines.xml.-->
+  <MeshAtlas Id="PentARA_Atlas_Venture" Path="Meshes/PentARA_Venture_Game.glb" />
+  <MeshAtlas Id="PentARA_Atlas_VentureRing" Path="Meshes/PentARA_Venture_Ring.glb" />
+  <MeshAtlas Id="PentARA_Atlas_VenturePipes" Path="Meshes/PentARA_Venture_Pipes.glb" />
+  <Texture Id="PentARA_Venture_Diffuse" Path="Textures/PentARA_Subpart_Venture_Diffuse.ktx2" Category="Vessel" />
+  <Texture Id="PentARA_Venture_Normal" Path="Textures/PentARA_Subpart_Venture_Normal.ktx2" Category="Vessel" />
+  <Texture Id="PentARA_Venture_PBR" Path="Textures/PentARA_Subpart_Venture_PBR.ktx2" Category="Vessel" />
+  <PbrMaterial Id="PentARA_Venture_Material">
+    <Diffuse Ref="PentARA_Venture_Diffuse" />
+    <Normal Ref="PentARA_Venture_Normal" />
+    <AoRoughMetal Ref="PentARA_Venture_PBR" />
+  </PbrMaterial>
+
+  <SubPart Id="PentARA_Subpart_Venture">
+    <Components>
+      <PartModelDynamic Key="PentARA_Subpart_Venture_Model">
+        <Mesh Ref="PentARA_Subpart_Venture" />
+        <Material Ref="PentARA_Venture_Material" />
+      </PartModelDynamic>
+      <MeshView>
+        <Mesh Ref="PentARA_Subpart_Venture" />
+      </MeshView>
+      <Collider Key="Collider1">
+        <Colliders>
+          <!--bell, body, and the burners on both sides-->
+          <Cylinder Key="CylinderCollider1">
+            <LocationAsmb X="0.75" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="-1.5708" />
+            <LengthY M="1.5" />
+            <Radius M="0.64" />
+          </Cylinder>
+          <Cylinder Key="CylinderCollider2">
+            <LocationAsmb X="2.45" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="-1.5708" />
+            <LengthY M="1.9" />
+            <Radius M="0.4" />
+          </Cylinder>
+          <Cylinder Key="CylinderCollider3">
+            <LocationAsmb X="2.7" Y="0.73" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="-1.5708" />
+            <LengthY M="0.9" />
+            <Radius M="0.22" />
+          </Cylinder>
+          <Cylinder Key="CylinderCollider4">
+            <LocationAsmb X="2.7" Y="-0.73" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="-1.5708" />
+            <LengthY M="0.9" />
+            <Radius M="0.22" />
+          </Cylinder>
+        </Colliders>
+      </Collider>
+    </Components>
+    <RocketCores>
+      <Combustor Key="ThrustChamber">
+        <FeedsFroms>
+          <FeedsFrom FromParent="true" />
+        </FeedsFroms>
+        <Reaction Ref="Pentaborane">
+          <MixtureRatio>2.1</MixtureRatio>
+        </Reaction>
+        <MaxPressure Bar="100" />
+        <ThermalEfficiency Value="1" />
+      </Combustor>
+    </RocketCores>
+    <RocketNozzles>
+      <DeLavalNozzle Key="Nozzle">
+        <ExitDiameter M="2.61" />
+        <FxExitDiameter M="1.5" />
+        <AreaRatio Value="165" />
+        <FlowEfficiency Value="1" />
+        <ExpansionEfficiency Value="0.95" />
+        <ExhaustLocation X="0.008" Y="0.0" Z="0.0" />
+        <ExhaustDirection X="-1" Y="0" Z="0" />
+        <ReactionPlumes>
+          <ReactionPlume Default="true">
+            <VolumetricExhaust Ref="PentARA_Exhaust" />
+          </ReactionPlume>
+        </ReactionPlumes>
+        <SoundEvent Ref="DefaultEngineSoundBehavior" Action="On" />
+      </DeLavalNozzle>
+      <!--The turbine's gas goes down the pipe into the bell and leaves through it, so it has no plume of its own to see-->
+      <TurbineExhaustNozzle Key="TurbineExhaustNozzle">
+        <FxExitDiameter Cm="8" />
+        <ExhaustLocation X="0.8" Y="0.0" Z="0.0" />
+        <ExhaustDirection X="-1" Y="0" Z="0" />
+        <ReactionPlumes>
+          <ReactionPlume Default="true">
+            <VolumetricExhaust Ref="EngineAAuxiliary" />
+          </ReactionPlume>
+        </ReactionPlumes>
+      </TurbineExhaustNozzle>
+    </RocketNozzles>
+  </SubPart>
+
+  <!--The ring for engine mounts and the pipes for tanks, made by tools/verdure-parts, as on the Verdure. They stay still while the engine swings.-->
+  <SubPart Id="PentARA_Subpart_VentureRing">
+    <Components>
+      <PartModel Key="PentARA_Subpart_VentureRing_Model">
+        <Mesh Ref="PentARA_Subpart_VentureRing" />
+        <Material Ref="CoreStructuralA_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="PentARA_Subpart_VentureRing" />
+      </MeshView>
+    </Components>
+  </SubPart>
+
+  <SubPart Id="PentARA_Subpart_VenturePipes">
+    <Components>
+      <PartModel Key="PentARA_Subpart_VenturePipes_Model">
+        <Mesh Ref="PentARA_Subpart_VenturePipes" />
+        <Material Ref="CoreStructuralA_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="PentARA_Subpart_VenturePipes" />
+      </MeshView>
+    </Components>
+  </SubPart>
+
+  <Part Id="PentARA_Prefab_Venture" DisplayName="B5-V Venture">
+    <SubParts>
+      <SubPart Key="Engine" Ref="PentARA_Subpart_Venture" />
+    </SubParts>
+    <!--Switched with the arrows in the engine's own window in the vehicle editor-->
+    <Variants>
+      <Part Ref="PentARA_Prefab_Venture" />
+      <Part Ref="PentARA_Prefab_VentureRing" />
+      <Part Ref="PentARA_Prefab_VenturePipes" />
+      <Part Ref="PentARA_Prefab_VenturePipes3m" />
+    </Variants>
+    <EditorTags>
+      <EditorTag Ref="Engines" />
+    </EditorTags>
+    <Diameters>
+      <Diameter M="1" />
+    </Diameters>
+    <RocketEngineControllers>
+      <RocketEngineController Key="B5-V">
+        <Rockets>
+          <Rocket KeyRef="Rocket" />
+        </Rockets>
+      </RocketEngineController>
+    </RocketEngineControllers>
+    <ConsumerFeedWirings>
+      <ConsumerFeedWiring SubPart="Engine" KeyRef="ThrustChamber">
+        <FeedsFroms>
+          <FeedsFrom>
+            <Connector KeyRef="_connector1" />
+          </FeedsFrom>
+        </FeedsFroms>
+      </ConsumerFeedWiring>
+    </ConsumerFeedWirings>
+    <Rockets>
+      <GasGeneratorRocket Key="Rocket">
+        <Core SubPart="Engine" KeyRef="ThrustChamber" />
+        <Nozzles>
+          <Nozzle SubPart="Engine" KeyRef="Nozzle" />
+        </Nozzles>
+        <GasGenerator KeyRef="GasGenerator" />
+        <TurbineExhaustNozzles>
+          <Nozzle SubPart="Engine" KeyRef="TurbineExhaustNozzle" />
+        </TurbineExhaustNozzles>
+        <TurbomachineryEfficiency Value="0.21" />
+        <TurbineInletTemperature K="2000" />
+        <MinimumThrottle Value="0.1" />
+      </GasGeneratorRocket>
+    </Rockets>
+    <RocketCores>
+      <GasGenerator Key="GasGenerator">
+        <FeedsFroms>
+          <FeedsFrom>
+            <Connector KeyRef="_connector1" />
+          </FeedsFrom>
+        </FeedsFroms>
+      </GasGenerator>
+    </RocketCores>
+    <!--The whole engine swings, round the middle of its mounting flange-->
+    <Gimbals>
+      <Gimbal Key="Engine">
+        <SubPart KeyRef="Engine" />
+        <Transform>
+          <Position X="3.533" />
+        </Transform>
+        <MaxAngleY Degrees="2" />
+        <MaxAngleZ Degrees="2" />
+        <ConstrainToCircle Value="false" />
+        <MaxSlewRate DegreesPerSecond="4" />
+      </Gimbal>
+    </Gimbals>
+    <!--7.25 cm below the top of the model, for the plate inside the game's engine mounts, like the Verdure-->
+    <Connectors>
+      <Connector Key="_connector1">
+        <Transform>
+          <Position X="3.4605" />
+        </Transform>
+        <Capabilities>BulkFluid</Capabilities>
+      </Connector>
+    </Connectors>
+    <InertMasses>
+      <SolidSphereMass>
+        <Mass Kg="220" />
+        <Radius M="0.4" />
+      </SolidSphereMass>
+    </InertMasses>
+  </Part>
+
+  <!--The same engine with the ring. A variant may differ from the first one only in its SubParts.-->
+  <Part Id="PentARA_Prefab_VentureRing" Parent="PentARA_Prefab_Venture">
+    <SubParts>
+      <SubPart Key="Engine" Ref="PentARA_Subpart_Venture" />
+      <SubPart Key="Ring" Ref="PentARA_Subpart_VentureRing" />
+    </SubParts>
+  </Part>
+
+  <!--For a fuel tank without an engine mount, 1 m or 2 m wide-->
+  <Part Id="PentARA_Prefab_VenturePipes" Parent="PentARA_Prefab_Venture">
+    <SubParts>
+      <SubPart Key="Engine" Ref="PentARA_Subpart_Venture">
+        <Transform>
+          <Position X="-0.3065" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="Pipes" Ref="PentARA_Subpart_VenturePipes">
+        <Transform>
+          <Position X="-0.3065" />
+        </Transform>
+      </SubPart>
+    </SubParts>
+  </Part>
+
+  <!--The same for 3 m tanks, whose ends stick out further-->
+  <Part Id="PentARA_Prefab_VenturePipes3m" Parent="PentARA_Prefab_Venture">
+    <SubParts>
+      <SubPart Key="Engine" Ref="PentARA_Subpart_Venture">
+        <Transform>
+          <Position X="-0.4995" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="Pipes" Ref="PentARA_Subpart_VenturePipes">
+        <Transform>
+          <Position X="-0.4995" />
+        </Transform>
+      </SubPart>
+    </SubParts>
+  </Part>
+</Assets>

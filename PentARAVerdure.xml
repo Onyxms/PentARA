@@ -19,9 +19,9 @@
   <MeshAtlas Id="PentARA_Atlas_Verdure" Path="Meshes/PentARA_Verdure_Game.glb" />
   <MeshAtlas Id="PentARA_Atlas_VerdureRing" Path="Meshes/PentARA_Verdure_Ring.glb" />
   <MeshAtlas Id="PentARA_Atlas_VerdurePipes" Path="Meshes/PentARA_Verdure_Pipes.glb" />
-  <Texture Id="PentARA_Verdure_Diffuse" Path="Textures/PentARA_Subpart_Verdure_Diffuse.png" Category="Vessel" />
-  <Texture Id="PentARA_Verdure_Normal" Path="Textures/PentARA_Subpart_Verdure_Normal.png" Category="Vessel" />
-  <Texture Id="PentARA_Verdure_PBR" Path="Textures/PentARA_Subpart_Verdure_PBR.png" Category="Vessel" />
+  <Texture Id="PentARA_Verdure_Diffuse" Path="Textures/PentARA_Subpart_Verdure_Diffuse.ktx2" Category="Vessel" />
+  <Texture Id="PentARA_Verdure_Normal" Path="Textures/PentARA_Subpart_Verdure_Normal.ktx2" Category="Vessel" />
+  <Texture Id="PentARA_Verdure_PBR" Path="Textures/PentARA_Subpart_Verdure_PBR.ktx2" Category="Vessel" />
   <PbrMaterial Id="PentARA_Verdure_Material">
     <Diffuse Ref="PentARA_Verdure_Diffuse" />
     <Normal Ref="PentARA_Verdure_Normal" />

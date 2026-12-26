@@ -23,6 +23,8 @@ Claude Code ──MCP──▶ tools/pentara-mcp/server.py ──files──▶ 
 - Writes to a vehicle's controls (stage, throttle, engine keys) are applied in a Harmony prefix on
   `Vehicle.PrepareWorker`. KSArmory found that this is the only moment such a write is not overwritten.
 
+**Switching it off:** PentARA menu, For testing, Test bridge. Restart the game after changing it.
+
 ## Setting it up
 
 1. Build and install the mod as in the README (the bridge is part of `PentARA.dll`).
@@ -80,7 +82,8 @@ copy out anything you want to keep.
 
 ## A good first test session
 
-A save with a pentaborane rocket on the pad and a kitten on EVA nearby makes most of the mod testable. The PV-1 Verdure works, or any engine that burns the pentaborane + oxygen
+A save with a pentaborane rocket on the pad and a kitten on EVA nearby makes most of the mod testable. The mod has no
+engine of its own until Verdure arrives in v0.3, so until then use any engine that burns the pentaborane + oxygen
 reaction:
 
 1. `ksa_settings` with `DryRun = true`, so no kitten is really lost while testing.

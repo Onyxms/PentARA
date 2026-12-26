@@ -1,0 +1,18 @@
+# Everything a released version added that a save or craft can contain. Never remove a line.
+
+# 0.2.3
+B5H9
+PentARA_Prefab_LR91PSea
+PentARA_Prefab_LR91PVac
+PentARA_Subpart_LR91PSeaChamber
+PentARA_Subpart_LR91PVacChamber
+Pentaborane
+
+# 0.3.0
+PentARA_Prefab_Verdure
+PentARA_Prefab_VerdureRing
+PentARA_Subpart_Verdure
+PentARA_Subpart_VerdureRing
+PentARA_Prefab_VerdurePipes
+PentARA_Subpart_VerdurePipes
+PentARA_Prefab_VerdurePipes3m

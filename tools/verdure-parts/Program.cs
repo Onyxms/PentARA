@@ -1,7 +1,9 @@
-// Makes the two things that the Verdure's variants add to the engine:
+// Makes the two things that the engines' variants add to them (for the Venture, add the word venture at the end):
 //
 //   dotnet run -- ring ../../Meshes/PentARA_Verdure_Ring.glb
 //   dotnet run -- pipes ../../Meshes/PentARA_Verdure_Pipes.glb
+//   dotnet run -- ring ../../Meshes/PentARA_Venture_Ring.glb venture
+//   dotnet run -- pipes ../../Meshes/PentARA_Venture_Pipes.glb venture
 //
 // ring:  a bolted steel ring that fills the round hollow in the game's 1 m engine mounts. It stays still while the engine
 //        swings inside it, so nothing touches the engine's own top plate.
@@ -14,13 +16,17 @@
 using System.Text;
 using System.Text.Json.Nodes;
 
-if (args.Length < 2 || args[0] is not ("ring" or "pipes")) { Console.WriteLine("usage: verdure-parts <ring|pipes> <output.glb>"); return 1; }
-var Id = args[0] == "ring" ? "PentARA_Subpart_VerdureRing" : "PentARA_Subpart_VerdurePipes";
+if (args.Length < 2 || args[0] is not ("ring" or "pipes")) { Console.WriteLine("usage: verdure-parts <ring|pipes> <output.glb> [venture]"); return 1; }
+var venture = args.Length > 2 && args[2] == "venture";
+var Id = "PentARA_Subpart_" + (venture ? "Venture" : "Verdure") + (args[0] == "ring" ? "Ring" : "Pipes");
+// Everything below is measured on the Verdure. The Venture's top plate is 1 cm wider and ends at 3.533 instead of 1.768.
+float Wider = venture ? 0.010f : 0f, Higher = venture ? 1.765f : 0f;
 
 // metres along the engine (up is towards the rocket) and out from its middle. The engine's top plate is 0.158 wide and
 // ends at 1.772; the hollow is 0.25 wide and its floor is at 1.767, so the solid back is out of sight in a mount.
-const float Back = 1.779f, Top = 1.773f, Face = 1.734f, Lip = 1.724f, Inner = 0.170f, Outer = 0.246f, BoltCircle = 0.216f, FloorEdge = 0.195f;
+const float Back = 1.779f, Top = 1.773f, Face = 1.734f, Lip = 1.724f, Outer = 0.246f, BoltCircle = 0.216f, FloorEdge = 0.195f;
 const int Bolts = 12;
+var Inner = 0.170f + Wider;
 
 // ---- places in the mount's texture
 // The hub is a strip: along it is round the hub, across it goes from the inside of the rim to the outside wall.
@@ -41,7 +47,7 @@ float There(float part) => StripStart + StripLength * (1 - MathF.Abs(part % 2 - 
 var position = new List<float>(); var normal = new List<float>(); var uv = new List<float>(); var indices = new List<int>();
 void Corner(float x, float y, float z, float nx, float ny, float nz, (float U, float V) c)
 {
-    position.AddRange(new[] { x, y, z }); normal.AddRange(new[] { nx, ny, nz }); uv.Add(c.U); uv.Add(c.V);
+    position.AddRange(new[] { x + Higher, y, z }); normal.AddRange(new[] { nx, ny, nz }); uv.Add(c.U); uv.Add(c.V);
 }
 // a line of (along, out) points spun round an axis at (cy, cz). Solid is on the right-hand side going up the outside.
 // across: where each point of the line is on the strip, or Floor or Ribs; without it everything is plain metal.
@@ -136,11 +142,12 @@ else
     // Along the engine, its own top plate ends at 1.768 and the plate for the tank starts at Plate. The Engine and Pipes
     // SubParts are moved down in the part so that this plate is just inside the skin of a 2 m or 3 m tank, and just covers the end
     // of a 1 m tank (the half-height one sticks out 0.019 where the pipes are).
-    const float Start = 1.775f, Bend = 1.897f, Plate = 1.980f, Thick = 0.022f, Wide = 0.385f, Near = 0.178f, Far = 0.300f, Pipe = 0.027f, Round = 0.08f;
+    const float Start = 1.775f, Bend = 1.897f, Plate = 1.980f, Thick = 0.022f, Wide = 0.385f, Far = 0.300f, Pipe = 0.027f, Round = 0.08f;
+    var Near = 0.178f + Wider;
     // the cup: the edge of the plate goes up and down by 0.014 when the engine swings, so there is 0.016 of room above it
-    Spin(new[] { (1.784f, 0f), (1.784f, 0.166f), (1.726f, 0.166f), (1.722f, 0.170f), (1.722f, 0.176f), (1.726f, 0.180f), (1.786f, 0.180f), (1.790f, 0.176f) }, 72, 0, 0, 0, false,
+    Spin(new[] { (1.784f, 0f), (1.784f, 0.166f + Wider), (1.726f, 0.166f + Wider), (1.722f, 0.170f + Wider), (1.722f, 0.176f + Wider), (1.726f, 0.180f + Wider), (1.786f, 0.180f + Wider), (1.790f, 0.176f + Wider) }, 72, 0, 0, 0, false,
          new[] { Flat, Flat, Flat, Edge, Edge, 0.9210f, Wall, Edge });
-    Spin(new[] { (1.790f, 0.176f), (1.790f, 0f) }, 72, 0, 0, 0, false, new[] { Floor, Floor });
+    Spin(new[] { (1.790f, 0.176f + Wider), (1.790f, 0f) }, 72, 0, 0, 0, false, new[] { Floor, Floor });
 
     // the plate, with a bolt every 30 degrees
     Spin(new[] { (Plate, 0f), (Plate, 0.138f) }, 72, 0, 0, 0, false, new[] { Floor, Floor });

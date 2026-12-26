@@ -34,7 +34,7 @@ public partial class Mod
         part != null ? "part " + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(part) : "vehicle " + vehicle.Id;
 
     // Things a fuel burns with, and things that do not burn at all: neither decides the colour
-    private static readonly string[] NotFuel = { "O2(", "N2O4(", "H2O2(", "F2(", "LOX(", "N2(", "He(", "Ar(", "Xe(", "Kr(", "Ne(", "H2O(", "CO2(" };
+    private static readonly string[] NotFuel = { "O2(", "N2O4(", "H2O2(", "HTP(", "F2(", "LOX(", "N2(", "He(", "Ar(", "Xe(", "Kr(", "Ne(", "H2O(", "CO2(" };
 
     private static bool IsFuel(Mole mole)
     {

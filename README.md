@@ -29,8 +29,13 @@ pentaborane engine, or walk into the cloud left by a wreck, will not survive.
   nozzles counted. In the vehicle editor, the arrows under Variant in the engine's own window switch between
   the plain engine, a mounting ring for engine plates, and four pipes for hanging it straight under
   a fuel tank (the one ending in 3m is for 3 m tanks).
+- **B5-V Venture**, PentARA's own vacuum engine, for upper stages and long trips. It is the most efficient pentaborane engine: specific
+  impulse 382 s in vacuum, all nozzles counted, against 342 s for the Verdure. The price is thrust: about 660 kN in vacuum, so it is
+  not made for lifting off. It has a large bell and steers by swinging up to 2 degrees. It has the same four variants as the Verdure: plain, with a
+  mounting ring, and on pipes for 1 m, 2 m and 3 m tanks.
+  In both names B5 is the boron in pentaborane, S is for sea level and V for vacuum.
 - **Explosions that match the fuel**: pentaborane explodes green, other fuels explode as usual, and a part with no fuel in
-  it is never green. The green one is a yellow-white flash fading to yellow-green, burning-boron embers and pale boric-oxide
+  it is never green. A rocket with both pentaborane and another fuel gets a yellow-green mix. The green one is a yellow-white flash fading to yellow-green, burning-boron embers and pale boric-oxide
   smoke instead of dark soot.
 - The hazards below, which need StarMap.
 
@@ -47,6 +52,8 @@ part are never touched, so capsules from other mods are safe.
   over about 60 seconds.
 - **Broken tanks.** A pentaborane tank that breaks vents a small green cloud (25 m, 90 seconds) and is emptied. In air, a
   tank with more than 100 kg of pentaborane also goes up in a green fireball, with a poison cloud to match.
+- **Deadly fireballs.** A kitten inside the fire of a pentaborane explosion dies at once. The deadly area is the fire you see:
+  about 55 m for a whole rocket, less for a single tank. "Fireballs kill at once" in the PentARA menu turns it off.
 - **Spontaneous ignition.** When a pentaborane tank breaks in air, the leak catches fire. Six seconds later
   the fire has spread through the connected tanks and the whole vehicle explodes, unless it has no pentaborane left.
   Leaks do not catch fire in space, in very thin air, or where the air has no oxygen. A tank with a lot of fuel and oxygen
@@ -61,24 +68,32 @@ safe, warning or critical.
 
 In game, open **Mods > PentARA**. Your choices are remembered.
 
-- **Presets:** Relaxed (smaller danger zone, slower poisoning), Normal, and Realistic (larger danger
+The pages are on the left. Point at an option, and the right side of the window tells you what it does, with a drawing and your own numbers. The white mark in front of an option means that you changed it; the button on the right puts it back. To find something quickly, type a word in the search bar on top, such as "kitten" or "sound".
+
+- **Levels** (top right): Relaxed (smaller danger zone, slower poisoning), Normal, and Realistic (larger danger
   zone, poison works twice as fast and takes about three times as long to wear off). They change the hazards, not the display.
-  In development versions, presets also switch some experimental options.
+  In development versions, levels also switch some experimental options.
 - **Clear old debris** (off by default): removes wreckage after a few minutes of game time, for when a lot of it slows the game down.
   This goes for all debris, and for fairings and panels you drop in flight. Fuel tanks you separate yourself
   stay. It never removes kittens, crewed or controllable craft, anything with an engine, RCS thrusters or a docking port, or what a
   camera follows.
 
 - **Display:** show the exposure radius (green around an idle pentaborane engine, red while it fires, plus poison clouds),
-  the colours of those zones (with sets for colour-blind players), and the exposure panel.
+  the colours of those zones (with sets for colour-blind players), the exposure panel, and the danger zones in the vehicle editor (off by default), which show how far kittens have to stay from the
+  engines of the craft you are building.
 - **Messages:** exposure warnings, critical warnings, death messages and special death messages, each with its own switch,
-  or with one button: all, only warnings, only deaths or none.
+  or with one button: All, Warnings, Deaths or None. Special death messages have parts that change, for hundreds of different ones.
+- **Smell jokes:** a kitten may smell something odd, like sour milk, just before the first warning. Real pentaborane smells like that too, and by
+  then you have had too much.
+- **Sounds:** a chime when a kitten is exposed, and an alarm that beeps while one is critical, each with its own switch, and a volume slider for
+  both. All the way to the left turns them off. The interface volume in the game's settings counts as well.
 - **Hazards:** whether kittens can die, leaks catch fire, ruptured tanks empty, and explosions match the fuel, and how far
-  the exhaust is poisonous.
+  the exhaust is poisonous. **Explosions damage parts** (on by default) makes a big explosion break the parts around
+  it and a small one little or nothing, for every fuel, with a slider for how strong.
 
 Features that are not finished are only in development versions, built with `-p:Dev=true` (see below).
 
-Hold the mouse over the (?) beside an option to read what it does. "Show the guide" opens the short guide from the first start again.
+"Guide" at the bottom opens the basics of pentaborane again. On the page Display, "First-start window" brings back the choices from the first start, and "Everything back to normal" puts every option on every page back.
 
 The menu needs a StarMap version that has a Mods menu (tested with 0.5.4). Without it, the mod uses its normal settings.
 
@@ -127,13 +142,13 @@ The code lives in the `ORI Code` folder.
    dotnet build PentARA.csproj -c Release
    ```
 
-   Add `-p:Dev=true` for a development version, which has an extra **Experimental** part in the menu.
+   Add `-p:Dev=true` for a development version, which has a few unfinished options more in the menu.
 
 4. Copy `PentARA.dll` and `PentARA.deps.json` from `ORI Code/bin/Release/net10.0/` into the mod folder
    (with the game closed).
 
 The mod writes a log to `PentARA.log` in your Documents folder. Its first line shows the version
-(`mod class initialised (v0.3.2, ...)`), which is a quick way to check that the code is running.
+(`mod class initialised (v0.4.0, ...)`), which is a quick way to check that the code is running.
 
 ## Test bridge (for testing with an AI agent)
 
@@ -146,7 +161,6 @@ command there. `tools/pentara-mcp/server.py` turns it into MCP tools. See [docs/
 
 ## Known limitations
 
-- When pentaborane and another fuel explode together, the normal fireball hides the green one. Only the sparks show both.
 - Only a tank that ruptures or explodes leaks. There are no slow leaks from damaged but intact tanks.
 - The exhaust danger zone is a plain sphere around each nozzle.
 - Clouds sit where they were released. They do not drift with the wind or spread downhill.
