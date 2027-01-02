@@ -128,8 +128,16 @@ public partial class Mod
             if (m == null) { Log("kitten push patch: could not find PhysicsStates.ComputeDerivatives"); return; }
             harmony.Patch(m, postfix: new HarmonyLib.HarmonyMethod(typeof(Mod), nameof(KittenPushPostfix)));
             Log("kitten push patch installed");
+            Patch(harmony, typeof(PhysicsBubble), "KittenWantsWake", null, nameof(KittenWakePostfix), "kitten wake patch");
         }
         catch (Exception e) { Log($"kitten push patch failed: {e.Message}"); }
+    }
+
+    // A kitten that stands still for a second falls asleep: the game then skips its physics, and a push with it. So while it is
+    // being pushed, it answers yes when the game asks whether it wants to wake up.
+    private static void KittenWakePostfix(VehicleUpdateState __0, ref bool __result)
+    {
+        if (!__result && !_pushes.IsEmpty && _pushes.TryGetValue(__0.ReadOnlyVehicle, out var p) && Universe.GetElapsedSeconds() <= p.Until) __result = true;
     }
 
     private static void KittenPushPostfix(ref Disturbances __result, ref BubbleOrigin origin, ref KinematicStates kinematic, PartTree parts)
