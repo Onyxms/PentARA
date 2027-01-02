@@ -10,26 +10,65 @@ public partial class Mod
 {
     private static (Vehicle Vehicle, int Nozzle, double Metres, double Back)? _closeUp;
     private static bool _closeUpHooked;
+    private static (Celestial Planet, double3 Place, double3 Forward, double3 Up)? _stay;   // a camera that stays where it is, turning with the planet
     private static float2? _gimbalTest;   // degrees, for every gimbal
     private static bool _gimbalHooked;
+
+    // "attitude": the autopilot holds a direction. pitch 90 is straight up, 0 level, heading 90 east; {"off":true} lets go.
+    // Every physics step writes its own copy of the autopilot back over the craft's, so the target is set again after each one.
+    private static (Vehicle Vehicle, double3 Target)? _hold;
+    private static bool _holdHooked;
+
+    private static BridgeReply Attitude(BridgeRequest command)
+    {
+        var v = Controlled();
+        if (v == null) return Failed("no craft is being flown");
+        if (command.Flag("off", false)) { _hold = null; v.FlightComputer.AttitudeMode = FlightComputerAttitudeMode.Manual; return Done(); }
+        if (!_holdHooked)
+        {
+            Patch(new Harmony("pentara.attitude"), typeof(Vehicle), "UpdateFromTaskResultsUnsynchronized", null, nameof(HoldPostfix), "attitude test");
+            _holdHooked = true;
+        }
+        double Radians(string name, double normal) => command.Number(name, normal) * Math.PI / 180;
+        _hold = (v, new double3(Radians("roll", 0), Radians("pitch", 90), Math.IEEERemainder(Radians("heading", 90) - Math.PI / 2, 2 * Math.PI)));
+        return Done();
+    }
+
+    private static void HoldPostfix(Vehicle __instance)
+    {
+        if (_hold is not { } h || !ReferenceEquals(h.Vehicle, __instance)) return;
+        var computer = __instance.FlightComputer;
+        computer.AttitudeFrame = VehicleReferenceFrame.EnuBody;
+        computer.CustomAttitudeTarget = h.Target;
+        computer.TrackTarget(FlightComputerAttitudeTrackTarget.Custom);
+    }
 
     // "lookat": the camera goes round a pentaborane engine instead of the middle of the craft.
     //   metres = how far away, back = how far from the nozzle exit towards the tank to look, off = back to normal
     private static BridgeReply LookAt(BridgeRequest command)
     {
-        if (command.Flag("off", false)) { _closeUp = null; return Done(); }
+        if (command.Flag("off", false)) { _closeUp = null; _stay = null; return Done(); }
         var v = Controlled();
         if (v == null) return Failed("no craft is being flown");
-        var nozzles = new List<ToxicNozzle>();
-        PentaboraneNozzles(v, false, nozzles);
-        PentaboraneNozzles(v, true, nozzles);
-        var index = (int)command.Number("nozzle", 0);
-        if (index < 0 || index >= nozzles.Count) return Failed($"{v.Id} has {nozzles.Count} pentaborane nozzle(s)");
         if (!_closeUpHooked)
         {
             Patch(new Harmony("pentara.closeup"), typeof(OrbitController), "OnFrame", null, nameof(CloseUpPostfix), "close-up camera");
             _closeUpHooked = true;
         }
+        if (command.Flag("stay", false))
+        {
+            if (v.Parent is not Celestial planet) return Failed($"{v.Id} is not near a planet or moon");
+            var camera = Program.GetMainCamera();
+            var still = planet.GetCcf2Cce().Inverse();
+            _closeUp = null;
+            _stay = (planet, (camera.PositionEcl - planet.GetPositionEcl()).Transform(still), camera.GetForwardEcl().Transform(still), camera.GetUpEcl().Transform(still));
+            return Done();
+        }
+        var nozzles = new List<ToxicNozzle>();
+        PentaboraneNozzles(v, false, nozzles);
+        PentaboraneNozzles(v, true, nozzles);
+        var index = (int)command.Number("nozzle", 0);
+        if (index < 0 || index >= nozzles.Count) return Failed($"{v.Id} has {nozzles.Count} pentaborane nozzle(s)");
         _closeUp = (v, index, command.Number("metres", 3), command.Number("back", 0.55));
         return Done(new() { ["nozzles"] = nozzles.Count });
     }
@@ -38,6 +77,13 @@ public partial class Mod
 
     private static void CloseUpPostfix(OrbitController __instance)
     {
+        if (_stay is { } s)
+        {
+            var turn = s.Planet.GetCcf2Cce();
+            var at = s.Planet.GetPositionEcl() + s.Place.Transform(turn);
+            __instance.Camera.LookAt(at, at + s.Forward.Transform(turn) * 100, s.Up.Transform(turn));
+            return;
+        }
         if (_closeUp is not { } c || c.Vehicle.IsDisposed) return;
         try
         {

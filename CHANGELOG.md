@@ -2,6 +2,43 @@
 
 All notable changes to PentARA (Pentaborane Advanced Rocketry Applications). Version numbers match the releases on GitHub.
 
+## \[0.5.0] - 2027-01-02
+
+**Chain Reaction**
+
+### Added
+
+* **Slow leaks** (on by default): a pentaborane tank that only just survives a hard knock can leak: a rocket that drops back on the pad, an engine that breaks off beside it, a hard
+landing, a blast, or a piece of debris or another craft that runs into it, in space too. The harder the knock, the bigger the chance. Small bumps and docking do nothing, and neither
+does your own stage when it touches the tank right after a separation. A knock that is too hard breaks the tank itself, with a warning of its own. After a collision the hole is where it was hit.
+The leak sprays out of the tank and poisons kittens close by. In air it catches fire after a while: then a green flame burns out of the hole until the rocket explodes. In space it
+never burns: it sprays bright, frozen flakes until the tank is empty. Leaks are kept with the save.
+* **Kittens can seal a leak** by staying within 4 m of the tank for 8 seconds. A window shows how far to go and how far it got.
+* **Dump any fuel:** the "Fuel tanks" window in flight has a button for every fuel on board, which empties those tanks in a minute through a vent in the side of the lowest one. It works for
+pentaborane, for regular rocket fuel (oxygen, hydrogen, methane, kerosene, hydrazine and all the others in the game) and for the fuel of the small thrusters (RCS). A tank that you close in its own window keeps
+what is in it. Close the window with its X, and bring it back from the PentARA menu.
+* **Every fuel has its own look when it is dumped**, close to real life where that is known: nitrogen tetroxide is red-orange, most others are white mist in air and a fan of shining ice in space, and hydrogen can hardly
+be seen there. Pentaborane keeps PentARA's own pale green. In air it burns as a green flare, which is safe above 30 m/s and sets a slower rocket on fire.
+* **A tanks window** with the pentaborane left, leaks and the time until they catch fire. It is folded up until something leaks.
+* **Blasts reach kittens on foot** (on by default): close by the pressure wave kills them, further away it hurts and throws them. Kittens inside a craft are safe.
+* **Incident report** (on by default): when it is all over, a strip at the bottom of the screen says what failed first and what followed, for example hard landing, leak, fire, explosion, kittens lost. A dropped stage that nobody could fly gets no report when it comes down more than 2 km from you, unless you dropped it with its parachutes armed: then you wanted it back.
+DETAILS unfolds it: every step with its time, who was lost, and what to do better next time. It knows hard landings, crashes, collisions, blasts, dumped fuel and more, and sums up a whole row of rockets. It only comes after a
+fire, an explosion or a death, never while something still leaks or burns, and it stays until you close it. The switch is in the PentARA menu, under Display.
+* **Engines need electricity** (off by default, on with Realistic): valves, gimbal and igniter of the Verdure and the Venture draw battery power while they run. Without power they shut down.
+With "Override Is Controllable" on in the game's physics debug window, engines keep running without power.
+* **102 new death messages and smell jokes**, many with parts that change: some about leaks, dumped fuel, blasts and flat batteries, and some about kittens and pentaborane in general.
+* **The presets cover the new dangers:** on Relaxed tanks leak less often and take longer to catch fire, and blasts are weaker. On Realistic it all goes faster, and engines need battery power.
+* Test bridge commands `leak`, `dump`, `power`, `attitude`, `breakpart` and `incident`.
+
+### Changed
+
+* **The small windows in flight match the rest:** "Fuel tanks" and "Exposure" have the same frame as the PentARA menu and the game's own windows now. You can fold them up or close them, they no longer open on top of each other, and
+they stay where you put them. A closed exposure window comes back when it gets worse.
+* In the menu, the hint of the row underneath no longer pops up over an open list.
+* "Clear old debris" leaves a stage alone that you dropped with its parachutes armed, also when its engine broke off in the landing.
+* **The fuel picture in the PentARA menu fits your rocket now.** It is drawn from the real shape of every part, with wings, panels and boosters where they are. Every stage has one big, round tank for each of its fuels, so
+you see at a glance how much is left, and what stands in front of a tank is see-through. The fuels have the same colours as in the game's own Resources window.
+
 ## \[0.4.0] - 2026-12-26
 
 **Mix and Match**

@@ -122,6 +122,7 @@ public partial class Mod
         Add(nameof(NearSeconds), "Deadly close by", p => $"{Of(p, nameof(NearSeconds)):F0} s");
         Add(nameof(FarSeconds), "Deadly at the edge", p => $"{Of(p, nameof(FarSeconds)):F0} s");
         Add(nameof(RecoverRate), "Poison wears off", p => $"{1 / Math.Max(Of(p, nameof(RecoverRate)), 0.001):F0} s");
+        Add(nameof(ContaminationHours), "Ground poisonous", p => LevelValue(p, nameof(ContaminationEnabled)) is not true ? "no" : Of(p, nameof(ContaminationHours)) is var h && h > 48 ? $"{h / 24:0.#} days" : $"{h:F0} h");
         return lines;
     }
 

@@ -7,8 +7,6 @@ namespace PentARA;
 // 90 characters. Jokes that only work one way belong in the lists in ORIMod.Exposure.cs.
 public partial class Mod
 {
-    private const double MixedDeathChance = 0.5;   // of the special messages; the rest are whole jokes
-
     private static readonly string[] AnyMixed =
     {
         "{0} mistook the green gas for [catnip|lime jelly|air freshener|mint tea|a free spa day|a party trick]. [It was not.|Nobody is surprised.|The coroner disagrees.|An easy mistake, once.]",

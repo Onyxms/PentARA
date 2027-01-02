@@ -16,7 +16,7 @@ public partial class Mod
     private long _lastSmell = -SmellGapMs;
     private readonly Queue<string> _toldSmells = new();   // the last few lines, so that they do not come back straight away
 
-    // [a|b|c] becomes one of its choices, see ORIMod.MixedDeaths.cs
+    // [a|b|c] becomes one of its choices, see ORIMod.MixedDeaths.cs. Newer ones are in a file per version, see ORIMod.MoreMessages.cs.
     private static readonly string[] FuelSmells =
     {
         "{0} smells [sour milk|milk that has gone off|very old milk]. [There is no milk on this mission.|The milk is fine. The tank is not.|Nobody packed milk.]",
@@ -51,17 +51,8 @@ public partial class Mod
         "{0} smells a spill that nobody mopped up. [It is still there.|It is still working.|Do not volunteer.]",
         "{0} wonders why nothing smells fresh here. [Something blew up here.|The dirt has gone off.|Try over there.]",
     };
-
-    private string SmellLine(string id)
-    {
-        var lines = _causes.TryGetValue(id, out var cause) && cause == DeathCause.Exhaust ? ExhaustSmells
-            : cause == DeathCause.Ground ? GroundSmells : FuelSmells;
-        var fresh = lines.Where(l => !_toldSmells.Contains(l)).ToArray();
-        var line = fresh.Length > 0 ? fresh[Random.Shared.Next(fresh.Length)] : lines[Random.Shared.Next(lines.Length)];
-        _toldSmells.Enqueue(line);
-        if (_toldSmells.Count > 4) _toldSmells.Dequeue();
-        return string.Format(Mix(line), id);
-    }
+    private string SmellLine(string id) =>
+        string.Format(Mix(Fresh(SmellLines(_causes.TryGetValue(id, out var cause) ? cause : null), _toldSmells, 6)), id);
 
     private void NoteSmell(string id, double dose)
     {

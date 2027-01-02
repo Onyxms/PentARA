@@ -281,6 +281,25 @@ public partial class Mod
         else Wave(-0.27, 0.27, 0.4, 0.12, 2);
     }
 
+    // How fast a kitten gets better from each level
+    private static void PictureRecovery(ImDrawListPtr list, float2 at, float2 size)
+    {
+        var slow = ExposureLevelsMatter;
+        double[] seconds = new double[101];      // since a full dose, one step per hundredth of it
+        for (var i = 99; i >= 0; i--) seconds[i] = seconds[i + 1] + 0.01 / Math.Max(RecoverRate * RecoveryAt((i + 0.5) / 100), 1e-6);
+        var all = seconds[0];
+        Curve(list, at, size, x =>
+        {
+            for (var i = 100; i > 0; i--) if (seconds[i - 1] >= x * all) return i / 100.0;
+            return 0;
+        }, "poison in a kitten", "none", "critical", all < 120 ? $"well after {all:F0} s" : $"well after {all / 60:F0} min", slow ? ConsoleStyle.Pending : null);
+    }
+
+    private static void PictureForget(ImDrawListPtr list, float2 at, float2 size)
+    {
+        var days = LifetimeFadeDays;
+        Curve(list, at, size, x => days <= 0 ? 1 : 1 - x, $"+{LifetimeEffect * 100:F0}% poison after one lethal dose", days <= 0 ? "" : "as before", "today", days <= 0 ? "for ever" : $"{days:F0} days");
+    }
 
     // How poisonous the ground is, at its worst point
     private static void PictureGround(ImDrawListPtr list, float2 at, float2 size) =>
@@ -315,6 +334,24 @@ public partial class Mod
         }
     }
 
+    // Twenty tanks that were all hit hard enough: so many of them leak
+    private static void PictureLeaks(ImDrawListPtr list, float2 at, float2 size)
+    {
+        var s = Unit;
+        var leaking = (int)Math.Round(SlowLeakChance * 20);
+        var step = new float2((size.X - 40 * s) / 10, 66 * s);
+        for (var i = 0; i < 20; i++)
+        {
+            var corner = at + new float2(20 * s + i % 10 * step.X, 24 * s + i / 10 * step.Y);
+            var end = corner + new float2(step.X - 9 * s, 46 * s);
+            var leaks = (i * 7 + 3) % 20 < leaking;      // spread out, always the same ones
+            list.AddRectFilled(corner, end, leaks ? Ink(ConsoleStyle.Pending, 0.25f) : Ink(ConsoleStyle.PanelRaised));
+            list.AddRect(corner, end, leaks ? Ink(ConsoleStyle.Pending) : ConsoleStyle.ApplyAlpha(ConsoleStyle.FrameU32));
+            if (!leaks) continue;
+            Line(list, new float2(end.X, end.Y - 16 * s), new float2(end.X + 5 * s, end.Y - 4 * s), Ink(CloudZone), 2);
+        }
+        Write(list, at + new float2(size.X * 0.5f, size.Y - ImGui.GetFontSize() - 10 * s), $"{leaking} of 20 hard hits leak", side: 0.5f);
+    }
 
 
     // ---- messages and colours

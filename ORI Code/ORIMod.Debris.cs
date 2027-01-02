@@ -24,6 +24,17 @@ public partial class Mod
     // Pieces that came off a craft on purpose: stages, fairings, panels. Only the useless ones are cleared. Kept with the save too.
     private static readonly HashSet<Vehicle> _dropped = new(ReferenceEqualityComparer.Instance);
 
+    // The other half of every separation. Mostly the craft that flies on, but a rocket built from the bottom up leaves its stage behind here. Never cleared.
+    private static readonly HashSet<Vehicle> _leftBehind = new(ReferenceEqualityComparer.Instance);
+
+    // What could be flown, or came down on parachutes, when it began to break up, and the pieces of it (for the incident report)
+    private static readonly HashSet<Vehicle> _flyable = new(ReferenceEqualityComparer.Instance);
+    private static bool _breaking;        // the game is taking a craft apart right now
+
+    // When a craft last let go of something on purpose, or was let go. Its own ring or stage often touches it in the first moments
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Vehicle, object> _partedAt = new();
+    private const double PartingSeconds = 3;
+
     private readonly Dictionary<string, double> _debrisSince = new();   // debris -> when it was first seen
     private readonly List<Vehicle> _debris = new();
     private readonly HashSet<string> _debrisNow = new();
@@ -47,10 +58,24 @@ public partial class Mod
     private static void SplitPostfix(Vehicle __instance, Vehicle? __result)
     {
         if (__result == null) return;
+        if (!_breaking) { object now = Universe.GetElapsedSeconds(); _partedAt.AddOrUpdate(__instance, now); _partedAt.AddOrUpdate(__result, now); }
         bool fromWreck;
         lock (_wreckage) fromWreck = _wreckage.Contains(__instance);
         if (fromWreck) RememberWreckage(__result);
         else Remember(_dropped, __result);
+        if (_breaking && IsIn(_flyable, __instance)) Remember(_flyable, __result);
+        lock (_leftBehind) _leftBehind.RemoveWhere(v => v.IsDisposed);
+        Remember(_leftBehind, __instance);
+    }
+
+    private static bool JustParted(Vehicle? v) => v != null && _partedAt.TryGetValue(v, out var at) && Universe.GetElapsedSeconds() - (double)at is >= 0 and < PartingSeconds;
+
+    private static bool IsIn(HashSet<Vehicle> list, Vehicle v) { lock (list) return list.Contains(v); }
+
+    private static bool HasCrew(Vehicle v)
+    {
+        foreach (var seat in v.Crew) if (seat.AssignedKittenHash != KeyHash.Zero) return true;
+        return false;
     }
 
     // Every piece, also with the option off, so that switching it on later works for what already lies around
@@ -62,13 +87,20 @@ public partial class Mod
         lock (list) list.Add(piece);
     }
 
-    // Broke off, and nobody is in it or can fly it: the same rule the game has for debris
+    // Dropped with its parachutes armed or open: somebody wants it back, like a Shuttle booster, and it needs no control part for that. Staging arms
+    // them, and a stage that was left behind cannot be given orders any more. Torn ones count too, cut ones do not: they have done their work
+    private static bool OnParachutes(Vehicle v)
+    {
+        if (!v.IsDebris) foreach (var chute in v.Parts.Modules.Get<Parachute>()) if (chute.State is not (ChuteState.Stowed or ChuteState.Cut)) return true;
+        return false;
+    }
+
+    // Broke off, and nobody is in it, can fly it or wants it back: the same rule the game has for debris, and parachutes
     private static bool IsAbandoned(Vehicle v)
     {
         // counted here, not HasControlModule: that is true for every scrap while "Override Is Controllable" is on (physics debug window)
         if (v.IsDisposed || v.Parts.Controls.NumModules > 0 || ReferenceEquals(v, Program.ControlledVehicle)) return false;
-        foreach (var seat in v.Crew) if (seat.AssignedKittenHash != KeyHash.Zero) return false;
-        return true;
+        return !HasCrew(v) && !(OnParachutes(v) && v.Parts.Parts.Length > 1);        // a loose parachute is only scrap
     }
 
     // Main engines and RCS thrusters, working or not

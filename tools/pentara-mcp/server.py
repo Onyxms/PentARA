@@ -208,6 +208,14 @@ def t_rupture(a):
     return send("rupture", vehicle=a.get("vehicle"))
 
 
+def t_leak(a):
+    return send("leak", vehicle=a.get("vehicle"), kg_s=a.get("kg_s"))
+
+
+def t_dump(a):
+    return send("dump", vehicle=a.get("vehicle"), on=a.get("on", True), fuel=a.get("fuel"), angle=a.get("angle"))
+
+
 def t_pop(a):
     return send("pop", vehicle=a.get("vehicle"), part=a.get("part"), explosion=a.get("explosion"))
 
@@ -328,6 +336,11 @@ TOOLS = {
                     "the poison cloud.", _vehicle()),
     "ksa_rupture": (t_rupture, "Make a vehicle's first pentaborane tank fail through the mod's own failure code: "
                     "vent cloud, ignition in air, cook-off timer, tank emptied. The part stays attached.", _vehicle()),
+    "ksa_leak": (t_leak, "Start a slow leak in a pentaborane tank. Needs SlowLeaksEnabled.",
+                 {**_vehicle(), "kg_s": {"type": "number", "description": "Kilograms per second (default: empty in SlowLeakMinutes)."}}),
+    "ksa_dump": (t_dump, "Start or stop dumping fuel. Needs DumpEnabled. Without fuel: pentaborane.",
+                 {**_vehicle(), "on": {"type": "boolean"}, "fuel": {"type": "string", "description": "Start of its name, such as RCS or Kerosene, or all. ? only lists them."},
+                  "angle": {"type": "number", "description": "Which side of the tank, in radians."}}),
     "ksa_pop": (t_pop, "Show the explosion of one part (the part stays), to check that it matches the fuel inside. "
                 "Leave part out to list the parts.",
                 {**_vehicle(), "part": {"type": "string", "description": "Text in the part's id."},

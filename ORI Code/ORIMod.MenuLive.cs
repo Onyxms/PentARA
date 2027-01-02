@@ -66,9 +66,11 @@ public partial class Mod
         HeatTrack.Color = heat > 0.85 ? CriticalColor : WarningColor;
         HeatTrack.Add(heat);
 
-        (BoronTrack.Color, OxidiserTrack.Color, ThrusterTrack.Color, PowerTrack.Color) = (BoronInk, OxidiserInk, ThrusterInk, PowerInk);
+        (ThrusterTrack.Color, PowerTrack.Color) = (ThrusterInk, PowerInk);
         double Left(FuelKind kind) { double has = 0, room = 0; if (v != null) foreach (var f in _fuels) if (f.Kind == kind) { has += f.Kg; room += f.Full; } return room > 0 ? has / room : double.NaN; }
         ReadFuels(v);
+        float4 Its(FuelKind kind) { foreach (var f in _fuels) if (f.Kind == kind) return FuelInk(f); return FuelInk(kind); }
+        (BoronTrack.Color, OxidiserTrack.Color) = (Its(FuelKind.Boron), Its(FuelKind.Oxidiser));
         BoronTrack.Add(Left(FuelKind.Boron));
         OxidiserTrack.Add(Left(FuelKind.Oxidiser));
         ThrusterTrack.Add(Left(FuelKind.Thruster));
@@ -81,7 +83,7 @@ public partial class Mod
 
     private enum FuelKind { Boron, Oxidiser, Thruster, Solid, Other }
 
-    private readonly record struct Load(FuelKind Kind, string Name, double Kg, double Full, Part Part, double Height);
+    private readonly record struct Load(FuelKind Kind, string Name, double Kg, double Full, Part Part, double Height, double Volume = 0, Part[]? Parts = null);     // Parts: when it is in more than one, the segments of a solid booster
 
     private static readonly List<Load> _fuels = [];
 
@@ -99,7 +101,8 @@ public partial class Mod
                 var role = tank.RoleAffinity & (ConsumerRole.Engine | ConsumerRole.Thruster);
                 if (role == ConsumerRole.None && !IsPentaborane(mole)) continue;      // water, and what the crew breathes
                 var kind = IsPentaborane(mole) ? FuelKind.Boron : role == ConsumerRole.Thruster ? FuelKind.Thruster : bare is "O2" or "N2O4" or "H2O2" or "HTP" or "F2" ? FuelKind.Oxidiser : FuelKind.Other;
-                _fuels.Add(new Load(kind, kind == FuelKind.Thruster ? "RCS" : FuelLetters(bare), Math.Max(MassOf(v, mole), 0), Math.Max(full, MassOf(v, mole)), tank.Parent.FullPart, tank.Parent.PositionVehicleAsmb.X));
+                if (kind != FuelKind.Thruster && mole.SubstancePhase.Substance.UiColor is { } its) KsaInk[FuelLetters(bare)] = its;
+                _fuels.Add(new Load(kind, kind == FuelKind.Thruster ? "RCS" : FuelLetters(bare), Math.Max(MassOf(v, mole), 0), Math.Max(full, MassOf(v, mole)), tank.Parent.FullPart, tank.Parent.PositionVehicleAsmb.X, mole.ContainerVolume));
             }
         }
         // Solid boosters: the fuel is cast into the motor itself. Not the escape tower, that is no fuel to fly with (Onyx)
@@ -119,21 +122,14 @@ public partial class Mod
                     // the small motors that push a spent booster aside: they blow across the rocket and carry it nowhere
                     if (Math.Abs(double3.Unpack(nozzle.ExhaustDirectionAsmb).NormalizeOrZero().Transform(nozzle.Parent.Asmb2VehicleAsmb).X) < 0.7) continue;
                     var called = motor.Reaction?.ReactantPhases?.FirstOrDefault()?.Id?.Split('(')[0] ?? "";
-                    _fuels.Add(new Load(FuelKind.Solid, called is "" or { Length: > 5 } ? "SOLID" : called, motor.FilledFraction(states) * motor.InitialBurnableGrainMass, motor.InitialBurnableGrainMass, e.Parent.FullPart, e.Parent.FullPart.PositionVehicleAsmb.X));
+                    if (motor.Propellant?.Substance.UiColor is { } solid) KsaInk[called is "" or { Length: > 5 } ? "SOLID" : called] = solid;
+                    _fuels.Add(new Load(FuelKind.Solid, called is "" or { Length: > 5 } ? "SOLID" : called, motor.FilledFraction(states) * motor.InitialBurnableGrainMass, motor.InitialBurnableGrainMass, e.Parent.FullPart, e.Parent.FullPart.PositionVehicleAsmb.X, 0, Segments(motor)));
                 }
     }
 
     // ---- which of it falls away together: everything on the same side of the joints that can let go
 
-    private sealed class FuelStage
-    {
-        public readonly List<Load> Fuels = [];      // one of each kind, from top to bottom
-        public double Height, Low, High;            // along the rocket, metres
-        public bool Side;                           // stands beside another one: a booster
-        public int Many = 1;                        // so many that are alike, drawn as one
-    }
-
-    private static List<FuelStage> StagesOf(Vehicle v)
+    private static List<Part> Joints(Vehicle v)
     {
         var joints = new List<Part>();
         foreach (var d in v.Parts.Modules.Get<Decoupler>())
@@ -142,34 +138,16 @@ public partial class Mod
             Part a = joint.Connectors[0].ConnectionPart.FullPart, b = joint.Connectors[1].ConnectionPart.FullPart;
             if (ReferenceEquals(a.TreeParent, b)) joints.Add(a); else if (ReferenceEquals(b.TreeParent, a)) joints.Add(b);
         }
-        Part? Joint(Part p) { for (Part? x = p; x != null; x = x.TreeParent) if (joints.Contains(x)) return x; return null; }
-        var found = new List<(Part? Joint, FuelStage Stage, double Y, double Z, int Parts)>();
-        foreach (var f in _fuels)
-        {
-            var joint = Joint(f.Part);
-            var i = found.FindIndex(g => ReferenceEquals(g.Joint, joint));
-            if (i < 0) { i = found.Count; found.Add((joint, new FuelStage { Low = double.PositiveInfinity, High = double.NegativeInfinity }, 0, 0, 0)); }
-            var g = found[i];
-            var at = f.Part.PositionVehicleAsmb;
-            var same = g.Stage.Fuels.FindIndex(o => o.Kind == f.Kind && o.Name == f.Name);
-            if (same < 0) g.Stage.Fuels.Add(f); else g.Stage.Fuels[same] = g.Stage.Fuels[same] with { Kg = g.Stage.Fuels[same].Kg + f.Kg, Full = g.Stage.Fuels[same].Full + f.Full };
-            (g.Stage.Low, g.Stage.High) = (Math.Min(g.Stage.Low, f.Height), Math.Max(g.Stage.High, f.Height));
-            found[i] = (joint, g.Stage, g.Y + at.Y, g.Z + at.Z, g.Parts + 1);
-        }
-        var stages = new List<FuelStage>();
-        foreach (var (_, stage, y, z, parts) in found)
-        {
-            stage.Height = (stage.Low + stage.High) / 2;
-            // well beside the middle of the rocket
-            stage.Side = found.Count > 1 && Math.Sqrt(y * y + z * z) / parts > 0.8;
-            stage.Fuels.Sort((a, b) => b.Height.CompareTo(a.Height));
-            var twin = !stage.Side ? null : stages.Find(o => o.Side && Math.Abs(o.Height - stage.Height) < 1 && o.Fuels.Count == stage.Fuels.Count && o.Fuels.TrueForAll(a => stage.Fuels.Exists(b => b.Kind == a.Kind && b.Name == a.Name)));
-            if (twin == null) { stages.Add(stage); continue; }
-            twin.Many++;
-            for (var i = 0; i < twin.Fuels.Count; i++) { var a = twin.Fuels[i]; var b = stage.Fuels.Find(o => o.Kind == a.Kind && o.Name == a.Name); twin.Fuels[i] = a with { Kg = a.Kg + b.Kg, Full = a.Full + b.Full }; }
-        }
-        stages.Sort((a, b) => b.Height.CompareTo(a.Height));
-        return stages;
+        return joints;
+    }
+    private static Part? JointOf(Part p, List<Part> joints) { for (Part? x = p; x != null; x = x.TreeParent) if (joints.Contains(x)) return x; return null; }
+
+    private static Part[]? Segments(SolidMotor motor)
+    {
+        if (!motor.Stack.IsValid || motor.Stack.Segments is not { Length: > 0 } all) return null;
+        var l = new List<Part>();
+        foreach (var x in all) if (x.Parent?.FullPart is { } p && !l.Contains(p)) l.Add(p);
+        return l.Count == 0 ? null : [.. l];
     }
 
     private static string FuelLetters(string id) => id switch { "O2" => "LOX", "N2O4" => "NTO", "H2O2" => "HTP", "F2" => "LF2", "H2" => "LH2", _ => id.Length > 6 ? id[..6] : id };
@@ -247,13 +225,15 @@ public partial class Mod
 
     // ---------------------------------------------------------------- the rocket, cut open
 
-    private static List<FuelStage> _stages = [];
     private static readonly List<Load> _aboard = [];            // all of one kind together
     private static long _stagesAt;
 
-    // the second and third oxidiser (or fuel) on board get a shade of their own, so that LOX and NTO can be told apart
+    // The colour that the game itself gives a fuel in its Resources window (Onyx): the same one there, here and in the bars of the overlay
+    private static readonly Dictionary<string, float4> KsaInk = [];
+    // for a fuel without one: the second and third oxidiser (or fuel) on board get a shade of their own
     private static float4 FuelInk(Load f)
     {
+        if (KsaInk.TryGetValue(f.Name, out var own)) return own;
         var ink = FuelInk(f.Kind); var before = 0;
         foreach (var a in _aboard) { if (a.Kind != f.Kind) continue; if (a.Name == f.Name) break; before++; }
         return before switch { 0 => ink, 1 => new float4(ink.X * 0.55f, ink.Y * 0.62f, ink.Z * 0.78f, ink.W), _ => new float4(ink.X * 0.5f + 0.5f, ink.Y * 0.5f + 0.5f, ink.Z * 0.5f + 0.5f, ink.W) };
@@ -269,7 +249,7 @@ public partial class Mod
         if (Environment.TickCount64 - _stagesAt is < 0 or > 1000)
         {
             _stagesAt = Environment.TickCount64;
-            _stages = StagesOf(v);
+            if (!SameCraft(v)) Outline(v);
             _aboard.Clear();
             foreach (var f in _fuels)
             {
@@ -278,7 +258,7 @@ public partial class Mod
             }
             _aboard.Sort((a, b) => a.Kind.CompareTo(b.Kind));
         }
-        if (_stages.Count == 0) return;
+        if (_rooms.Count == 0) return;
         var row = 18 * s;
         var head = ConsoleStyle.FrameHeightPx + 4 * s;
         if (size.Y < head + 26 * s) return;
@@ -313,7 +293,7 @@ public partial class Mod
                 }
                 return;
             }
-            DrawCutRocket(list, at, new float2(size.X, rocket), s);
+            DrawCutCraft(list, at, new float2(size.X, rocket), s);
             at += new float2(0, rocket + 12 * s);
             for (var i = 0; i < _aboard.Count; i++)
             {
@@ -325,87 +305,6 @@ public partial class Mod
             }
         }
         finally { ConsoleStyle.PopFont(); }
-    }
-
-    // Flat shapes with small gaps, no lines, and the round tanks of a real rocket in a darker hull (Onyx's pick)
-    private static void DrawCutRocket(ImDrawListPtr list, float2 at, float2 size, float s)
-    {
-        const float nose = 37, engine = 14, gap = 12;       // gap: between two stages, with the ring that holds them together
-        var most = 1.0;
-        foreach (var stage in _stages) foreach (var f in stage.Fuels) most = Math.Max(most, f.Full);
-        float Big(Load f) => (float)Math.Cbrt(f.Full / most);
-        float Tall(Load f) => f.Kind == FuelKind.Thruster ? 17 : 14 + 52 * Big(f);
-        float Wide(FuelStage stage) { var w = 0f; foreach (var f in stage.Fuels) w = Math.Max(w, f.Kind == FuelKind.Thruster ? 30 : 22 + 14 * Big(f)); return w; }
-        float High(FuelStage stage) { var h = 0f; foreach (var f in stage.Fuels) h += Tall(f) + 2; return h; }
-        bool Pushes(FuelStage stage) => stage.Fuels.Exists(f => f.Kind != FuelKind.Thruster);
-        var core = _stages.FindAll(x => !x.Side);
-        var sides = _stages.FindAll(x => x.Side);
-        if (core.Count == 0) (core, sides) = (sides, []);       // only boosters are left, or it is no rocket at all
-        var total = nose;
-        foreach (var stage in core) total += High(stage) + (Pushes(stage) ? engine : 0) + gap;
-        var k = Math.Min(size.Y / (total - gap + 2), 1.3f * s);
-        var solid = Ink(ConsoleStyle.Frame);
-        var hull = Ink(ConsoleStyle.Frame, 0.55f);
-        var middle = at.X + size.X / 2;
-        var y = at.Y + (size.Y - (total - gap + 2) * k) / 2;
-        void Box(float x, float down, float wide, float tall, ImColor8 ink) => list.AddRectFilled(new float2(x - wide / 2 * k, y + down * k), new float2(x + wide / 2 * k, y + (down + tall) * k), ink);
-        void Cone(float x, float down, float top, float foot, float tall) => list.AddQuadFilled(new float2(x - top / 2 * k, y + down * k), new float2(x + top / 2 * k, y + down * k),
-            new float2(x + foot / 2 * k, y + (down + tall) * k), new float2(x - foot / 2 * k, y + (down + tall) * k), solid);
-        // the capsule, or whatever sits on top
-        Box(middle, 0, 1.6f, 10, solid);
-        Cone(middle, 10, 12, 30, 25);
-        y += nose * k;
-        var bottom = y;
-        var beside = 0f;
-        for (var i = 0; i < core.Count; i++)
-        {
-            var wide = Wide(core[i]);
-            if (i > 0) Box(middle, -7, wide + 4, 5, solid);
-            var tanks = 0f;
-            foreach (var f in core[i].Fuels) if (f.Kind != FuelKind.Thruster) tanks += Tall(f) + 2;
-            var drawn = false;
-            foreach (var f in core[i].Fuels)
-            {
-                if (f.Kind == FuelKind.Thruster)
-                {
-                    Box(middle, 0, 30, 17, solid);
-                    DrawTank(list, new float2(middle - 6.5f * k, y + 2 * k), new float2(13, 13) * k, f, 1);
-                }
-                else
-                {
-                    if (!drawn) { Box(middle, 0, wide + 4, tanks, hull); drawn = true; }
-                    DrawTank(list, new float2(middle - wide / 2 * k, y + 1 * k), new float2(wide, Tall(f)) * k, f, 1);
-                }
-                y += (Tall(f) + 2) * k;
-            }
-            (bottom, beside) = (y, wide / 2 + 2);
-            if (Pushes(core[i])) { if (i == core.Count - 1) Cone(middle, 2, 16, 32, 14); else Cone(middle, 2, 8, 18, 8); y += engine * k; }
-            y += gap * k;
-        }
-        var last = High(core[^1]);
-        for (var i = 0; i < sides.Count && i < 2; i++)
-        {
-            var wide = Math.Max(16, Wide(sides[i]) * 0.55f);
-            var tall = Math.Clamp(High(sides[i]), Math.Min(60, last), last + 14);
-            for (var side = -1f; side <= 1; side += 2)
-            {
-                var x = middle + side * (beside + 3 + wide / 2) * k;
-                y = bottom - tall * k;
-                Ogive(list, new float2(x - wide / 2 * k, y - 22 * k), new float2(wide, 20) * k, solid);
-                Box(x, 0, wide, tall, hull);
-                var parts = 0f;
-                foreach (var f in sides[i].Fuels) parts += Tall(f) + 2;
-                foreach (var f in sides[i].Fuels)
-                {
-                    var its = (Tall(f) + 2) / parts * tall;
-                    if (f.Kind == FuelKind.Solid) DrawSolid(list, new float2(x - wide / 2 * k, y), new float2(wide, its) * k, f, sides[i].Many);
-                    else DrawTank(list, new float2(x - (wide / 2 - 1) * k, y + 1 * k), new float2(wide - 2, its - 2) * k, f, sides[i].Many);
-                    y += its * k;
-                }
-                Cone(x, 2, wide / 2, wide, 11);
-            }
-            beside += 3 + wide;
-        }
     }
 
     private static readonly float2[] _dome = new float2[36], _tip = new float2[15];

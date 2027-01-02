@@ -50,6 +50,15 @@ public partial class Mod
         return far;
     }
 
+    // Is this part, or this craft, breaking because of another explosion?
+    private static bool BrokenByBlast(Vehicle vehicle, Part? part)
+    {
+        if (_blastHit.Count == 0) return false;
+        if (part != null) return _blastHit.Contains(part);
+        foreach (var p in vehicle.Parts.Parts) if (_blastHit.Contains(p)) return true;
+        return false;
+    }
+
     // Called when the game queues an explosion. Everything is still where it was then, so what breaks is decided here; it is
     // only broken in the next frames (BlastPostfix), because the game is halfway through taking a vehicle apart.
     private static void Blast(Vehicle vehicle, Part? part, double propellantKg, double airPa)
@@ -63,6 +72,7 @@ public partial class Mod
         var owner = part?.Tree?.OwningVehicle ?? vehicle;
         var centre = part != null ? PartCentre(owner, part, out _) : owner.GetPositionEcl();
         if (part != null) _blastHit.Add(part);
+        BlastKittens(owner, tnt, centre, airPa);
 
         int broken = 0, looked = 0;
         foreach (var a in system.All.UnsafeAsList())
@@ -79,7 +89,12 @@ public partial class Mod
                 looked++;
                 if (_blastHit.Contains(p)) continue;
                 var pressure = BlastPressure(tnt, DistanceToPart(v, p, centre), airPa);
-                if (pressure < p.CrashTolerancePascals * BlastShareOfCrash) continue;
+                if (pressure < p.CrashTolerancePascals * BlastShareOfCrash)
+                {
+                    if (SlowLeaksEnabled && p.Modules.Get<Tank>().Length > 0)       // it held, but maybe only just
+                        MayLeak(v, p, KnockChance(pressure / (p.CrashTolerancePascals * BlastShareOfCrash)), "blast");
+                    continue;
+                }
                 (damage ??= new BlastDamage { Vehicle = v }).Parts.Add(p);
             }
             if (damage == null) continue;
@@ -116,7 +131,7 @@ public partial class Mod
     // may be taken apart: at any other, they can still be moving in the physics.
     private static void BlastPostfix()
     {
-        try { BlastUpdate(); }
+        try { DrainOutflows(); BlastUpdate(); }
         catch (Exception e) { _blastDamage.Clear(); Log($"blast error: {e}"); }
     }
 
@@ -169,5 +184,20 @@ public partial class Mod
                 if (HoldsPentaborane(v, tank) && _blastHit.Add(parts[i])) { damage.Parts.Add(parts[i]); break; }
         if (damage.Parts.Count > 0) _blastDamage.Enqueue(damage);
         return true;
+    }
+}
+
+// For tests: the bridge command "breakpart" breaks the parts whose name has "part" in it, in the way a blast or a crash does.
+public partial class Mod
+{
+    private BridgeReply BreakPart(BridgeRequest command)
+    {
+        if (VehicleNamed(command.String("vehicle")) is not { } v) return Failed("no such vehicle");
+        if (command.String("part") is not { Length: > 0 } name) return Failed("say which part");
+        var damage = new BlastDamage { Vehicle = v };
+        foreach (var p in v.Parts.Parts) if (p.Template.Id.Contains(name, StringComparison.OrdinalIgnoreCase)) damage.Parts.Add(p);
+        if (damage.Parts.Count == 0) return Failed("no part with that name");
+        _blastDamage.Enqueue(damage);
+        return Done(new() { ["breaks"] = damage.Parts.Select(p => p.Template.Id).ToArray() });
     }
 }

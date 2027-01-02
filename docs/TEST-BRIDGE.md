@@ -23,7 +23,7 @@ Claude Code ──MCP──▶ tools/pentara-mcp/server.py ──files──▶ 
 - Writes to a vehicle's controls (stage, throttle, engine keys) are applied in a Harmony prefix on
   `Vehicle.PrepareWorker`. KSArmory found that this is the only moment such a write is not overwritten.
 
-**Switching it off:** PentARA menu, For testing, Test bridge. Restart the game after changing it.
+**Switching it off:** PentARA menu, System, Test bridge. Restart the game after changing it.
 
 ## Setting it up
 
@@ -54,8 +54,10 @@ Claude Code ──MCP──▶ tools/pentara-mcp/server.py ──files──▶ 
 | `ksa_saves`, `ksa_load`, `ksa_save` | List, load and write saves |
 | `ksa_stage`, `ksa_throttle`, `ksa_engines` | Fly: next stage, throttle to a value, engines on or off |
 | `ksa_rupture` | A pentaborane tank fails through the mod's own failure code: vent cloud, ignition in air, cook-off timer. Without the fireball of a real failure |
+| `ksa_leak` | A slow leak in a tank (needs `SlowLeaksEnabled`; `kg_s` sets how fast) |
+| `ksa_dump` | Start or stop dumping fuel (needs `DumpEnabled`; `on` = false stops). `fuel` is the start of its name, such as `RCS` or `Kerosene`, or `all`; `?` only lists them. Without it: pentaborane. `angle` (radians): which side of the tank |
 | `ksa_pop` | The explosion of a single part (the part stays), to check it matches the fuel inside |
-| `ksa_menu` | Open or close the mod's settings window, for a picture of it (`flags` = `ui` in `ksa_capture`) |
+| `ksa_menu` | Open or close the mod's settings window, for a picture of it (`flags` = `ui` in `ksa_capture`) From the bridge also `centre`, in the middle of the screen, `scroll`, in pixels, and `search`, as if typed in the search bar |
 | `ksa_camera` | Turn the camera round the flown craft (azimuth, elevation, distance) |
 | `ksa_explode` | Blow a vehicle up (green explosion and poison cloud) |
 | `ksa_cloud` | Place a poison cloud at a vehicle |
@@ -66,6 +68,21 @@ Claude Code ──MCP──▶ tools/pentara-mcp/server.py ──files──▶ 
 | `ksa_log` | The end of `PentARA.log`, optionally filtered |
 | `ksa_capture` | Screenshots through the game's own capture, returned as pictures |
 | `ksa_launch` | Start the game if it is not running and wait for the bridge (never starts a second one) |
+
+For the jet engines and planes there are bridge commands without a tool of their own. Write them to the bridge as a file, like the tools do:
+
+| Command | What it does |
+| --- | --- |
+| `swivel` | J6 nozzles: `deg` (0 back to 98), `hold`, `climb` (m/s), `level`, `keys` (holds steering keys down, -1 lets go). Answers with the balance, the errors and `flaps_left` (roll, pitch, yaw: 1 = all flaps still there) |
+| `attitude` | Autopilot to a `pitch` and `heading`, in degrees |
+| `press` | A key through the game's own keyboard path: `key` and `do` (`tap`, `press`, `release`), or `scroll` for the mouse wheel. `ask` with the name of a key setting waits for a new key, like its button in the menu |
+| `wheels` | Load, spring and brakes of every wheel; `brake` sets them |
+| `leak` | A pentaborane tank starts to leak: `part` (a piece of its name) or `lowest` (the lowest tank), `kg_s`, `angle` (radians: which side of the tank). `ksa_status` counts the `sprays` |
+| `lookat` | Points the camera at an engine nozzle: `nozzle`, `metres`, `back`. With `stay` the camera stays where it is now, also when the craft is gone. `off` lets go |
+| `engine` | Numbers of every engine: thrust, spool, air, speed, height |
+| `breakpart` | Breaks the parts that have `part` in their name, the way a crash does |
+| `incident` | What the incident report says: the `strip`, all `lines`, what was `lost`, the `tips`, and whether it is `on_screen`. `details` (true or false) unfolds or folds it, `close` closes it |
+| `wear` | Starts used, heat, minutes burned and thrust left of every pentaborane engine (needs `EngineWearEnabled` or `OverheatEnabled`); `heat`, `burned` and `starts` set them |
 
 From a terminal, drop the `ksa_` and pass the arguments as JSON:
 

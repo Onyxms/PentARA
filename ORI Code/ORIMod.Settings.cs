@@ -39,6 +39,8 @@ public partial class Mod
         nameof(ContaminationEnabled), nameof(ContaminationHours), nameof(ContaminationKillSeconds), nameof(ContaminationRadiusScale),
         nameof(SuitProtectionEnabled), nameof(SuitProtection),
         nameof(LifetimeExposureEnabled), nameof(LifetimeEffect),
+        nameof(ContaminationTrails), nameof(TrailHeight), nameof(ShowContaminatedGround),
+        nameof(ExposureLevelsMatter), nameof(LifetimeFadeDays),
     };
 
     private static bool IsSetting(string name) => Tunables.Contains(name) && (DevVersion || !ExperimentalSettings.Contains(name));
@@ -51,6 +53,7 @@ public partial class Mod
     {
         [nameof(Radius)] = (10, 500), [nameof(DebrisMinutes)] = (1, 60), [nameof(ContaminationHours)] = (1, 240), [nameof(SuitProtection)] = (0, 0.95),
         [nameof(BlastStrength)] = (0.1, 3), [nameof(SoundVolume)] = (0, 100),
+        [nameof(TankWindowX)] = (0, 1), [nameof(TankWindowY)] = (0, 1), [nameof(ExposureWindowX)] = (0, 1), [nameof(ExposureWindowY)] = (0, 1),
     };
 
     private static double WithinLimits(string name, double value)

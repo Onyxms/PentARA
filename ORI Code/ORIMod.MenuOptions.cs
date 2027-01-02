@@ -56,7 +56,10 @@ public partial class Mod
             ("Kittens",
             [
                 Tick("Kittens can die from exposure", nameof(DryRun), () => ref DryRun, "Off: kittens still get exposed, but nobody dies of it.", also: "death deadly kill", inverted: true),
+                Tick("Exposure levels matter", nameof(ExposureLevelsMatter), () => ref ExposureLevelsMatter,
+                     "From Warning, a kitten recovers at half speed, and from Critical at a fifth. Doses are kept with the save.", also: "recovery heal", picture: PictureRecovery),
                 Tick("Lifetime exposure", nameof(LifetimeExposureEnabled), () => ref LifetimeExposureEnabled, "Every dose makes a kitten more vulnerable to the next.", also: "health records"),
+                Forget(),
                 Tick("Suits protect", nameof(SuitProtectionEnabled), () => ref SuitProtectionEnabled, "EVA suits keep part of the poison out.", also: "space suit"),
                 Number("Suit protection", nameof(SuitProtection), () => ref SuitProtection, 0, 0.95f, 0.05, v => $"{v * 100:F0}%", "The share of the poison a suit keeps out.", () => SuitProtectionEnabled),
             ]),
@@ -72,12 +75,17 @@ public partial class Mod
             [
                 Tick("Lasting contamination", nameof(ContaminationEnabled), () => ref ContaminationEnabled, "Pentaborane explosions near the ground leave it poisonous, worst at ground zero.", also: "site", picture: PictureGround),
                 Number("How long", nameof(ContaminationHours), () => ref ContaminationHours, 1, 240, 1, v => $"{v:F0} h", "In game time. The ground gets cleaner bit by bit until then.", () => ContaminationEnabled, "contamination hours", PictureGround),
+                Tick("Show contaminated ground", nameof(ShowContaminatedGround), () => ref ShowContaminatedGround, "A yellow-green stain on the ground where it is poisonous.", () => ContaminationEnabled),
+                Tick("Exhaust leaves a trail", nameof(ContaminationTrails), () => ref ContaminationTrails, "A pentaborane engine that fires close to the ground poisons what is under it.", () => ContaminationEnabled, "contamination"),
+                IsSetting(nameof(ContaminationEnabled)) ? Press("Clean the ground", "CLEAN ALL", "Takes away all the poison that is in the ground now.", () => { lock (_sites) _sites.Clear(); }, () => ContaminationEnabled, "contamination") : null,
             ]));
 
         Add("Explosions", NowExplosions,
             ("Kittens",
             [
                 Tick("Fireballs kill at once", nameof(DeadlyFireballs), () => ref DeadlyFireballs, "A kitten inside the fire of a pentaborane explosion dies at once. Off: only the poison cloud can kill it."),
+                Tick("Blasts hurt kittens on foot", nameof(BlastHurtsKittens), () => ref BlastHurtsKittens,
+                     "The pressure wave reaches kittens outside: close by it kills them, further away it hurts them or knocks them over and throws them. Kittens inside a craft are safe.", also: "explosions"),
             ]),
             ("Rockets",
             [
@@ -94,11 +102,27 @@ public partial class Mod
         Add("Leaks + fuel", NowLeaks,
             ("Leaks",
             [
+                Tick("Slow leaks", nameof(SlowLeaksEnabled), () => ref SlowLeaksEnabled,
+                     "A pentaborane tank that only just survives a hard knock, a blast or a hard landing can leak. In air it catches fire after a while. A kitten can seal it by standing beside the tank."),
+                Number("Chance of a leak", nameof(SlowLeakChance), () => ref SlowLeakChance, 0, 1, 0.05, v => $"{v * 100:F0}%", "How many of the tanks that are hit hard enough leak. Small bumps never do it.", () => SlowLeaksEnabled, picture: PictureLeaks),
+                IsSetting(nameof(SlowLeaksEnabled)) ? Press("Make a tank leak", "LEAK NOW", "For testing: a pentaborane tank of the craft you are flying starts to leak.", () => LeakNow(), () => SlowLeaksEnabled) : null,
                 Tick("Leaks catch fire in air", nameof(IgnitionEnabled), () => ref IgnitionEnabled, "Pentaborane ignites by itself on contact with air.", also: "burn"),
                 Tick("Ruptured tanks empty", nameof(DrainTanks), () => ref DrainTanks, "A failed pentaborane tank loses its fuel.", also: "broken burst"),
             ]),
+            ("Dumping",
+            [
+                Tick("Dump fuel", nameof(DumpEnabled), () => ref DumpEnabled,
+                     "A window in flight with a button for every fuel of your craft, also regular fuel and the RCS fuel, that empties its tanks. Pentaborane burns in air: keep moving.", also: "empty vent rcs monopropellant kerosene oxygen hydrazine tanks"),
+                IsSetting(nameof(DumpEnabled)) ? Press("Fuel tanks window", "SHOW", "Brings it back when you have closed it, or cannot find it.", () => { _tankClosed = false; _tankShow = true; }, () => DumpEnabled, "dump") : null,
+            ]),
             ("", []));
 
+        Add("Engines", NowEngines,
+            ("Electricity",
+            [
+                Tick("Engines need electricity", nameof(ElectricityEnabled), () => ref ElectricityEnabled, "Valves, gimbal and igniter of pentaborane engines draw battery power while they run. Without power they shut down.", also: "battery"),
+                Number("Power per engine", nameof(EngineWatts), () => ref EngineWatts, 10, 500, 10, v => $"{v:F0} W", "Battery power each running pentaborane engine uses.", () => ElectricityEnabled, "electricity watts"),
+            ]));
 
 
         Add("Messages", null,
@@ -127,6 +151,8 @@ public partial class Mod
                 new Option { Label = "Danger zone colours", Help = "Other colours for the danger zones, for players who are colour-blind.", Name = nameof(ZoneColors), Say = v => ZonePalettes[(int)Math.Clamp((double)v, 0, ZonePalettes.Length - 1)].Name,
                              Draw = DrawZoneColours, Also = "colors palette", Picture = PictureColours },
                 Tick("Exposure panel", nameof(ShowExposurePanel), () => ref ShowExposurePanel, "A small window that lists exposed kittens while there are any."),
+                Tick("Incident report", nameof(IncidentReport), () => ref IncidentReport,
+                     "When it is all over, a strip at the bottom of the screen says what failed first and what followed. DETAILS shows who was lost and what to do better.", also: "chain reaction explosion summary cause"),
             ]),
             ("In the vehicle editor",
             [
@@ -135,7 +161,7 @@ public partial class Mod
             ("Performance",
             [
                 Tick("Clear old debris", nameof(ClearOldDebris), () => ref ClearOldDebris,
-                     "Removes wreckage after a while, for when a lot of it slows the game down. This goes for all debris, not only from pentaborane rockets, and for fairings and panels you drop. Stages with a fuel tank that you separate yourself stay. Never removes kittens, crewed or controllable craft, or anything with an engine."),
+                     "Removes wreckage after a while, for when a lot of it slows the game down. This goes for all debris, not only from pentaborane rockets, and for fairings and panels you drop. Stages with a fuel tank that you separate yourself stay. Never removes kittens, crewed or controllable craft, a stage you dropped with its parachutes armed, or anything with an engine."),
                 Number("Debris stays", nameof(DebrisMinutes), () => ref DebrisMinutes, 1, 60, 1, v => $"{v:F0} min", "Minutes in game time, so it passes faster in time warp.", () => ClearOldDebris),
             ]),
             ("PentARA",
@@ -149,6 +175,20 @@ public partial class Mod
     }
 
     // ---------------------------------------------------------------- options with a control of their own
+
+    private static Option? Forget() => !IsSetting(nameof(LifetimeFadeDays)) || !IsSetting(nameof(LifetimeExposureEnabled)) ? null
+        : new Option
+        {
+            Label = "Days to forget a dose", Name = nameof(LifetimeFadeDays), Under = () => LifetimeExposureEnabled, Also = "health records lifetime", Say = v => (double)v <= 0 ? "never" : $"{v:F0} days",
+            Help = "How long it takes until a past dose no longer makes a kitten more vulnerable.",
+            Draw = () => DrawNumber(nameof(LifetimeFadeDays), ref LifetimeFadeDays, 0, 365, 1, v => v <= 0 ? "never" : $"{v:F0} days"),
+            Picture = PictureForget,
+            Facts = lines =>
+            {
+                if (_lifetime.IsEmpty) { lines.Add(("Health records", "all clean")); return; }
+                foreach (var (id, past) in _lifetime.OrderByDescending(kv => kv.Value).Take(5)) lines.Add((id, $"{past:F2} lethal doses"));
+            },
+        };
 
 
     private static readonly string[] MessageChoices = ["ALL", "WARNINGS", "DEATHS", "NONE"];
@@ -211,9 +251,14 @@ public partial class Mod
 
     private void NowLeaks(List<(string What, string Is)> now)
     {
+        now.Add(("Leaking tanks", _leaks.Count == 0 ? "none" : _leaks.Count.ToString()));
+        now.Add(("Tanks being emptied", _dumps.Count == 0 ? "none" : _dumps.Count.ToString()));
         now.Add(("Craft on fire", _burning.Count == 0 ? "none" : _burning.Count.ToString()));
     }
 
+    private void NowEngines(List<(string What, string Is)> now)
+    {
+    }
 
     private void NowDisplay(List<(string What, string Is)> now)
     {

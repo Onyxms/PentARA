@@ -7,6 +7,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <!-- keeps the folder it was built in out of the finished file -->
     <DebugType>none</DebugType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <PathMap>$(MSBuildProjectDirectory)=/PentARA</PathMap>
     <!-- dotnet build -p:Dev=true makes a development version, with the experimental options in the menu -->
     <DefineConstants Condition="'$(Dev)' == 'true'">$(DefineConstants);DEV</DefineConstants>
@@ -22,15 +23,18 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Reference Include="Brutal.Core"><HintPath>$(KsaDir)Brutal.Core.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Brutal.Fmod"><HintPath>$(KsaDir)Brutal.Fmod.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="KSA"><HintPath>$(KsaDir)KSA.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Planet.Render.Core"><HintPath>$(KsaDir)Planet.Render.Core.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Brutal.Numerics"><HintPath>$(KsaDir)Brutal.Numerics.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="Brutal.Core"><HintPath>$(KsaDir)Brutal.Core.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="BepuPhysics"><HintPath>$(KsaDir)BepuPhysics.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Brutal.Glfw"><HintPath>$(KsaDir)Brutal.Glfw.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Brutal.ImGui"><HintPath>$(KsaDir)Brutal.ImGui.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Brutal.Strings"><HintPath>$(KsaDir)Brutal.Strings.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Planet.Core"><HintPath>$(KsaDir)Planet.Core.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="BepuUtilities"><HintPath>$(KsaDir)BepuUtilities.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Brutal.Render.Mesh"><HintPath>$(KsaDir)Brutal.Render.Mesh.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
 
   <!-- One clear message instead of a page of errors when the game folder is not set or wrong -->

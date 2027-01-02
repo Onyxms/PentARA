@@ -13,9 +13,6 @@ public partial class Mod
     private static bool ShowEditorZones = false;      // the same for the engines of the craft in the vehicle editor
     private static bool ShowExposurePanel = true;     // the small list of exposed kittens, only while somebody is exposed
 
-    static partial void LookOn();       // the colours, in ORIMod.Look.cs
-    static partial void LookOff();
-
     private bool _menuOpen;
     private bool _menuAdded;
     private readonly IDisposable? _menuItem;
@@ -49,7 +46,14 @@ public partial class Mod
         {
             LookOn();
             if (Program.IsEditorOpen) { if (ShowEditorZones) DrawEditorZones(); }
-            else if (ShowExposureRadius && Universe.CurrentSystem != null) DrawZones();
+            else if (Universe.CurrentSystem != null)
+            {
+                if (Program.GetMainCamera() is { } camera) DrawContaminatedGround(ImGuiHelper.GetMainOverlayDrawList(), camera, ImGui.GetMainViewport().Pos, Universe.GetElapsedSeconds());
+                if (ShowExposureRadius) DrawZones();
+                if (SlowLeaksEnabled || DumpEnabled) DrawTankPanel();
+                DrawIncident();
+            }
+            if (_exposure.Count == 0) _exposureClosed = -1;
             if (ShowExposurePanel && _exposure.Count > 0) DrawExposurePanel();
             LiveUpdate();
             if (_menuOpen) DrawMenu();
@@ -66,6 +70,9 @@ public partial class Mod
         }
         finally { LookOff(); }
     }
+
+    static partial void LookOn();       // the colours, in ORIMod.Look.cs
+    static partial void LookOff();
 
     // ---------------------------------------------------------------- what the menu (ORIMod.MenuWindow.cs) changes
 
@@ -85,22 +92,32 @@ public partial class Mod
         nameof(FarSeconds), nameof(RecoverRate), nameof(CloudKillSeconds), nameof(CookOffSeconds), nameof(DirectionalExhaust),
         nameof(ContaminationEnabled), nameof(ContaminationHours), nameof(ContaminationKillSeconds), nameof(SuitProtectionEnabled),
         nameof(SuitProtection), nameof(LifetimeExposureEnabled),
+        nameof(ExposureLevelsMatter), nameof(ContaminationTrails), nameof(LifetimeEffect), nameof(LifetimeFadeDays),
+        nameof(SlowLeakChance), nameof(SlowLeakMinutes), nameof(SlowLeakFireSeconds), nameof(SlowLeakRepairSeconds), nameof(HardLandingSpeed),
+        nameof(DumpFireSeconds), nameof(BlastStrength), nameof(ElectricityEnabled),
     };
 
     private static readonly Preset[] Presets =
     {
-        new("Relaxed", DevVersion ? "Smaller danger zone, slower poisoning, suits help, and more time to get away from a fire." : "Smaller danger zone, slower poisoning, and more time to get away from a fire.", new()
+        new("Relaxed", DevVersion ? "Smaller danger zone, slower poisoning, suits help, and more time to get away from a fire." : "Smaller danger zone, slower poisoning, fewer leaks, weaker blasts, and more time to get away from a fire.", new()
         {
             [nameof(Radius)] = 60.0, [nameof(NearSeconds)] = 6.0, [nameof(FarSeconds)] = 40.0, [nameof(RecoverRate)] = 0.2,
             [nameof(CloudKillSeconds)] = 6.0, [nameof(CookOffSeconds)] = 15.0, [nameof(SuitProtectionEnabled)] = true,
+            [nameof(SlowLeakChance)] = 0.3, [nameof(SlowLeakMinutes)] = 6.0, [nameof(SlowLeakFireSeconds)] = 45.0, [nameof(SlowLeakRepairSeconds)] = 5.0,
+            [nameof(HardLandingSpeed)] = 8.0, [nameof(DumpFireSeconds)] = 20.0, [nameof(BlastStrength)] = 0.6,
+            [nameof(ContaminationHours)] = 6.0, [nameof(ContaminationKillSeconds)] = 120.0, [nameof(LifetimeFadeDays)] = 30.0,      // only when switched on
         }),
         new("Normal", "PentARA as it comes.", new()),
-        new("Realistic", DevVersion ? "Larger danger zone, poison works twice as fast and wears off slowly. Danger follows the plume, explosions contaminate the ground, and exposure adds up over a kitten's life."
-                                     : "Larger danger zone, poison works twice as fast, and it takes about three times as long to wear off.", new()
+        new("Realistic", DevVersion ? "Larger danger zone, poison works twice as fast and wears off slowly. Danger follows the plume, explosions and exhaust leave the ground poisonous for three days, kittens recover slowly, exposure adds up over a kitten's life, and engines need battery power."
+                                     : "Larger danger zone, poison works twice as fast and wears off slowly. Tanks leak more easily, leaks catch fire sooner, and engines need battery power.", new()
         {
             [nameof(DirectionalExhaust)] = true, [nameof(ContaminationEnabled)] = true, [nameof(LifetimeExposureEnabled)] = true,
             [nameof(Radius)] = 150.0, [nameof(NearSeconds)] = 1.0, [nameof(FarSeconds)] = 8.0, [nameof(CloudKillSeconds)] = 1.0,
             [nameof(RecoverRate)] = 0.03,
+            [nameof(SlowLeakChance)] = 0.8, [nameof(SlowLeakFireSeconds)] = 12.0, [nameof(SlowLeakRepairSeconds)] = 12.0, [nameof(HardLandingSpeed)] = 5.0,
+            [nameof(DumpFireSeconds)] = 6.0, [nameof(ElectricityEnabled)] = true,
+            [nameof(ExposureLevelsMatter)] = true, [nameof(ContaminationTrails)] = true,
+            [nameof(ContaminationHours)] = 72.0, [nameof(ContaminationKillSeconds)] = 30.0,      // three days; out of a big crater a kitten has to run
         }),
     };
 
@@ -129,17 +146,26 @@ public partial class Mod
     private static float4 CriticalColor = new(1f, 0.35f, 0.25f, 1f);
     private static float4 SafeColor = new(0.65f, 0.95f, 0.55f, 1f);
 
+    // Closed by the player: it stays away until it gets worse, so another kitten is in danger or one of them is in more of it
+    private static int _exposureClosed = -1;
+    private int Danger() { var sum = 0; foreach (var (_, dose) in _exposure) sum += 1 + 10 * (int)LevelOf(dose); return sum; }
+
     private void DrawExposurePanel()
     {
-        var screen = ImGui.GetMainViewport();
-        ImGui.SetNextWindowPos(screen.Pos + new float2(screen.Size.X - Math.Max(330, ImGui.GetFontSize() * 24), screen.Size.Y * 0.4f), ImGuiCond.FirstUseEver);   // clear of the instruments
-        if (ImGui.Begin("Pentaborane exposure", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoFocusOnAppearing))
+        if (_exposureClosed >= 0 && Danger() is var now)
         {
-            ImGui.Dummy(new float2(ImGui.GetFontSize() * 14, 0));   // wide enough for the title; the window only fits itself to what is inside it
+            if (now <= _exposureClosed) { _exposureClosed = now; return; }
+            _exposureClosed = -1;
+        }
+        var screen = ImGui.GetMainViewport();
+        var open = true;
+        if (_exposureFrame.Begin(ref open, screen.Pos + new float2(screen.Size.X - Math.Max(330, ImGui.GetFontSize() * 24), screen.Size.Y * 0.4f), false, _tankFrame))   // clear of the instruments
+        {
             if (_panelTick != _tick) FillPanel();
             foreach (var (text, color) in _panelLines) PlainText(text, color);
+            SmallWindow.End();
         }
-        ImGui.End();
+        if (!open) _exposureClosed = Danger();
     }
 
     private readonly List<(string Text, float4 Color)> _panelLines = new();
@@ -154,7 +180,7 @@ public partial class Mod
         {
             var level = LevelOf(dose);
             var color = level >= ExposureLevel.Critical ? CriticalColor : level == ExposureLevel.Warning ? WarningColor : SafeColor;
-            _panelLines.Add(($"{id}: {Math.Min(dose, 1) * 100:F0}% {level}", color));
+            _panelLines.Add(($"{id}: {Math.Min(dose, 1) * 100:F0}% {level}{Outlook(id, dose)}", color));
         }
     }
 
@@ -221,59 +247,15 @@ public partial class Mod
         var center = DrawClusterEgo(list, camera, corner, _drawNozzles, Radius, NozzleIdle);
         DrawEachEngine(list, camera, corner, _drawNozzles);
         // over the top of the small outline: beside the engines it ends up behind the Engineering panel
+        var reach = 0.0;
+        foreach (var n in _drawNozzles) reach = Math.Max(reach, n.Reach);
         var middle = camera.EgoToScreen(center, true);
         var side = double3.Cross(center, Math.Abs(center.X) < Math.Abs(center.Y) ? new double3(1, 0, 0) : new double3(0, 1, 0));
-        var edge = camera.EgoToScreen(center + side / side.Length() * InstantRadius, true) - middle;
+        var edge = camera.EgoToScreen(center + side / side.Length() * (InstantRadius * reach), true) - middle;
         var up = Math.Min(MathF.Sqrt(edge.X * edge.X + edge.Y * edge.Y), ImGui.GetMainViewport().Size.Y / 4);
-        var text = $"Keep kittens {Radius * ReachFactor(1):F0} m away while it fires";
+        var text = $"Keep kittens {Radius * reach * ReachFactor(1):F0} m away while it fires";
         var spot = corner + middle - new float2(ImGui.CalcTextSize(text).X / 2, up + 22);
         if (!float.IsNaN(spot.X) && !float.IsNaN(spot.Y)) Label(list, spot, NozzleIdle, text);
-    }
-
-    private static void Label(ImDrawListPtr list, float2 at, byte4 color, string text)
-    {
-        list.AddText(at + new float2(1, 1), new byte4(0, 0, 0, 200), text);   // a shadow, to stay readable on bright ground
-        list.AddText(at, new byte4((byte)Math.Min(255, color.X + 60), (byte)Math.Min(255, color.Y + 60), (byte)Math.Min(255, color.Z + 60), 255), text);   // brighter than the line, or it is lost over forest
-    }
-
-    private void DrawGroundZone(ImDrawListPtr list, Camera camera, float2 corner, Celestial parent, double3 posCcf, double radius, byte4 color)
-    {
-        var offsetCce = posCcf.Transform(parent.GetCcf2Cci()).Transform(parent.GetCci2Cce());
-        DrawZone(list, camera, corner, parent.GetPositionEcl() + offsetCce, double3.Zero, radius, color, false);
-    }
-
-    // The outline of a danger zone as seen from the camera. For an engine it is cut through the exhaust, so a zone that
-    // follows the plume shows its real shape; the same formula the poison check uses decides how far each point is out.
-    private void DrawZone(ImDrawListPtr list, Camera camera, float2 corner, double3 center, double3 exhaust, double radius, byte4 color, bool nozzle) =>
-        DrawZoneEgo(list, camera, corner, camera.EclToEgo(center), exhaust, radius, color, nozzle);
-
-    // center is relative to the camera here
-    private void DrawZoneEgo(ImDrawListPtr list, Camera camera, float2 corner, double3 center, double3 exhaust, double radius, byte4 color, bool nozzle, bool label = true)
-    {
-        var toCamera = -center;
-        var distance = toCamera.Length();
-        if (distance > MaxZoneDistance || distance < 1e-3) return;
-        toCamera /= distance;
-
-        var along = nozzle && exhaust.Length() > 0.5 ? exhaust : Perpendicular(toCamera);
-        var across = double3.Cross(along, toCamera);
-        if (across.Length() < 1e-3) across = Perpendicular(along);   // looking straight down the exhaust
-        across /= across.Length();
-
-        for (var i = 0; i <= ZoneSegments; i++)
-        {
-            var (sin, cos) = Math.SinCos(2 * Math.PI * i / ZoneSegments);
-            var r = radius * (nozzle ? ReachFactor(cos) : 1);
-            _zonePoints[i] = corner + camera.EgoToScreen(center + along * (cos * r) + across * (sin * r), true);
-        }
-        DrawOutline(list, _zonePoints, color);
-
-        // how far it reaches, at the lowest point of the outline
-        var lowest = -1;
-        for (var i = 0; i < ZoneSegments; i++)
-            if (!float.IsNaN(_zonePoints[i].X) && (lowest < 0 || _zonePoints[i].Y > _zonePoints[lowest].Y)) lowest = i;
-        if (lowest < 0 || !label) return;
-        Label(list, _zonePoints[lowest] + new float2(6, -20), color, $"{radius * (nozzle ? ReachFactor(Math.Cos(2 * Math.PI * lowest / ZoneSegments)) : 1):F0} m");
     }
 
     private readonly HashSet<Part> _drawnEngines = new(ReferenceEqualityComparer.Instance);
@@ -283,10 +265,12 @@ public partial class Mod
     private void DrawEachEngine(ImDrawListPtr list, Camera camera, float2 corner, List<ToxicNozzle> nozzles)
     {
         _drawnEngines.Clear();
+        var labelled = double.NaN;
         foreach (var n in nozzles)
         {
             if (n.Engine != null && !_drawnEngines.Add(n.Engine)) continue;
-            DrawZoneEgo(list, camera, corner, n.Position, n.Exhaust, InstantRadius, NozzleFiring, true, _drawnEngines.Count == 1);
+            DrawZoneEgo(list, camera, corner, n.Position, n.Exhaust, InstantRadius * n.Reach, NozzleFiring, true, n.Reach != labelled, n.Splash);
+            labelled = n.Reach;
         }
         _drawnEngines.Clear();   // hold on to no part that is gone
     }
@@ -318,7 +302,7 @@ public partial class Mod
             double far = 0, reach = 0;
             foreach (var n in nozzles)
             {
-                var r = radius * ReachFactor(double3.Dot(way, n.Exhaust));
+                var r = radius * n.Reach * ReachFactor(double3.Dot(way, n.Exhaust), n.Splash);
                 far = Math.Max(far, double3.Dot(n.Position - center, way) + r);
                 reach = Math.Max(reach, r);
             }
@@ -328,6 +312,52 @@ public partial class Mod
         DrawOutline(list, _zonePoints, color);
         if (lowest >= 0) Label(list, _zonePoints[lowest] + new float2(6, -20), color, $"{lowestReach:F0} m");   // how far it reaches from an engine
         return center;
+    }
+
+    private static void Label(ImDrawListPtr list, float2 at, byte4 color, string text)
+    {
+        list.AddText(at + new float2(1, 1), new byte4(0, 0, 0, 200), text);   // a shadow, to stay readable on bright ground
+        list.AddText(at, new byte4((byte)Math.Min(255, color.X + 60), (byte)Math.Min(255, color.Y + 60), (byte)Math.Min(255, color.Z + 60), 255), text);   // brighter than the line, or it is lost over forest
+    }
+
+    private void DrawGroundZone(ImDrawListPtr list, Camera camera, float2 corner, Celestial parent, double3 posCcf, double radius, byte4 color)
+    {
+        var offsetCce = posCcf.Transform(parent.GetCcf2Cci()).Transform(parent.GetCci2Cce());
+        DrawZone(list, camera, corner, parent.GetPositionEcl() + offsetCce, double3.Zero, radius, color, false);
+    }
+
+    // The outline of a danger zone as seen from the camera. For an engine it is cut through the exhaust, so a zone that
+    // follows the plume shows its real shape; the same formula the poison check uses decides how far each point is out.
+    private void DrawZone(ImDrawListPtr list, Camera camera, float2 corner, double3 center, double3 exhaust, double radius, byte4 color, bool nozzle) =>
+        DrawZoneEgo(list, camera, corner, camera.EclToEgo(center), exhaust, radius, color, nozzle);
+
+    // center is relative to the camera here
+    private void DrawZoneEgo(ImDrawListPtr list, Camera camera, float2 corner, double3 center, double3 exhaust, double radius, byte4 color, bool nozzle, bool label = true, double splash = 0)
+    {
+        var toCamera = -center;
+        var distance = toCamera.Length();
+        if (distance > MaxZoneDistance || distance < 1e-3) return;
+        toCamera /= distance;
+
+        var along = nozzle && exhaust.Length() > 0.5 ? exhaust : Perpendicular(toCamera);
+        var across = double3.Cross(along, toCamera);
+        if (across.Length() < 1e-3) across = Perpendicular(along);   // looking straight down the exhaust
+        across /= across.Length();
+
+        for (var i = 0; i <= ZoneSegments; i++)
+        {
+            var (sin, cos) = Math.SinCos(2 * Math.PI * i / ZoneSegments);
+            var r = radius * (nozzle ? ReachFactor(cos, splash) : 1);
+            _zonePoints[i] = corner + camera.EgoToScreen(center + along * (cos * r) + across * (sin * r), true);
+        }
+        DrawOutline(list, _zonePoints, color);
+
+        // how far it reaches, at the lowest point of the outline
+        var lowest = -1;
+        for (var i = 0; i < ZoneSegments; i++)
+            if (!float.IsNaN(_zonePoints[i].X) && (lowest < 0 || _zonePoints[i].Y > _zonePoints[lowest].Y)) lowest = i;
+        if (lowest < 0 || !label) return;
+        Label(list, _zonePoints[lowest] + new float2(6, -20), color, $"{radius * (nozzle ? ReachFactor(Math.Cos(2 * Math.PI * lowest / ZoneSegments), splash) : 1):F0} m");
     }
 
     private static double3 Perpendicular(double3 v)

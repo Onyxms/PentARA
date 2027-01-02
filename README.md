@@ -59,6 +59,22 @@ part are never touched, so capsules from other mods are safe.
   Leaks do not catch fire in space, in very thin air, or where the air has no oxygen. A tank with a lot of fuel and oxygen
   in it still explodes there, as any other fuel tank does.
 
+- **Slow leaks.** A pentaborane tank that only just survives a hard knock can leak: after a hard landing, a blast, an engine that breaks off beside it, or a hit by
+  debris or another craft. Small bumps never do it, nor does your own
+  stage when it touches the tank right after a separation. A knock that is too hard breaks the tank itself. The leak poisons kittens within 15 m. In air
+  it catches fire after about 25 seconds; in space it only sprays until the tank is empty. **A kitten can seal it** by staying within 4 m of the tank for 8 seconds: a
+  window shows how far to go and how far it got.
+- **Dumping fuel.** The "Fuel tanks" window in flight has a button for every fuel on board: pentaborane, regular rocket fuel such as liquid oxygen, kerosene, methane or
+  hydrogen, and the fuel of the small thrusters (RCS). Each one empties in about a minute and has its own look. Pentaborane is poisonous, and in air it burns as a
+  green flare: safe while the rocket moves faster than 30 m/s, but it sets a slower one on fire after a while. The others only blow out.
+- **Blasts.** The pressure wave of an explosion reaches kittens on foot too: close by it kills them, further away it hurts and throws them.
+- **Incident report.** When it is all over, a strip at the bottom of the screen says what failed first and what followed. DETAILS unfolds it: every step with its time, who was lost, and what to
+  do better next time. It comes after a fire, an explosion or a death, and stays until you close it.
+  A dropped stage that nobody could fly gets no report when it comes down more than 2 km from you; a booster with a control part does, and so
+  does a stage you dropped with its parachutes armed.
+- **Electricity** (off by default, on with the level Realistic). Valves, gimbal and igniter of the Verdure and the Venture draw battery power while the engine runs. Without power it
+  shuts down.
+
 Poisoned kittens are removed through the game's own crew-kill path: about half the time the alert
 reads "was killed by pentaborane poisoning!", and otherwise something less serious, depending on what got them. The roster
 marks them as lost. Before it gets that far, you get a warning on screen, and a small panel lists every exposed kitten as
@@ -71,15 +87,15 @@ In game, open **Mods > PentARA**. Your choices are remembered.
 The pages are on the left. Point at an option, and the right side of the window tells you what it does, with a drawing and your own numbers. The white mark in front of an option means that you changed it; the button on the right puts it back. To find something quickly, type a word in the search bar on top, such as "kitten" or "sound".
 
 - **Levels** (top right): Relaxed (smaller danger zone, slower poisoning), Normal, and Realistic (larger danger
-  zone, poison works twice as fast and takes about three times as long to wear off). They change the hazards, not the display.
+  zone, poison works twice as fast and takes about three times as long to wear off, tanks leak more easily, and engines need battery power). They change the hazards, not the display.
   In development versions, levels also switch some experimental options.
 - **Clear old debris** (off by default): removes wreckage after a few minutes of game time, for when a lot of it slows the game down.
   This goes for all debris, and for fairings and panels you drop in flight. Fuel tanks you separate yourself
-  stay. It never removes kittens, crewed or controllable craft, anything with an engine, RCS thrusters or a docking port, or what a
-  camera follows.
+  stay. It never removes kittens, crewed or controllable craft, a stage you dropped with its parachutes armed, anything with an engine, RCS
+  thrusters or a docking port, or what a camera follows.
 
 - **Display:** show the exposure radius (green around an idle pentaborane engine, red while it fires, plus poison clouds),
-  the colours of those zones (with sets for colour-blind players), the exposure panel, and the danger zones in the vehicle editor (off by default), which show how far kittens have to stay from the
+  the colours of those zones (with sets for colour-blind players), the exposure panel, the incident report, and the danger zones in the vehicle editor (off by default), which show how far kittens have to stay from the
   engines of the craft you are building.
 - **Messages:** exposure warnings, critical warnings, death messages and special death messages, each with its own switch,
   or with one button: All, Warnings, Deaths or None. Special death messages have parts that change, for hundreds of different ones.
@@ -89,7 +105,8 @@ The pages are on the left. Point at an option, and the right side of the window 
   both. All the way to the left turns them off. The interface volume in the game's settings counts as well.
 - **Hazards:** whether kittens can die, leaks catch fire, ruptured tanks empty, and explosions match the fuel, and how far
   the exhaust is poisonous. **Explosions damage parts** (on by default) makes a big explosion break the parts around
-  it and a small one little or nothing, for every fuel, with a slider for how strong.
+  it and a small one little or nothing, for every fuel, with a slider for how strong. **Explosions hurt kittens on foot** has a switch of its own.
+- **Leaks and fuel:** slow leaks and how likely they are, the window for dumping fuel, and whether engines need electricity.
 
 Features that are not finished are only in development versions, built with `-p:Dev=true` (see below).
 
@@ -148,7 +165,7 @@ The code lives in the `ORI Code` folder.
    (with the game closed).
 
 The mod writes a log to `PentARA.log` in your Documents folder. Its first line shows the version
-(`mod class initialised (v0.4.0, ...)`), which is a quick way to check that the code is running.
+(`mod class initialised (v0.5.0, ...)`), which is a quick way to check that the code is running.
 
 ## Test bridge (for testing with an AI agent)
 
@@ -161,7 +178,6 @@ command there. `tools/pentara-mcp/server.py` turns it into MCP tools. See [docs/
 
 ## Known limitations
 
-- Only a tank that ruptures or explodes leaks. There are no slow leaks from damaged but intact tanks.
 - The exhaust danger zone is a plain sphere around each nozzle.
 - Clouds sit where they were released. They do not drift with the wind or spread downhill.
 - The LR91-P engines' turbine runs at about 2000 K, hotter than a real one could. The game only runs gas generators

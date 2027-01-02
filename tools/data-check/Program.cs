@@ -93,6 +93,9 @@ foreach (var (file, head) in mine.Where(m => m.Element.Name == "Part" && m.Eleme
             Check(false, $"{Where(file, variant)}: variant {reference} has its own {extra}; only <SubParts> may differ");
     }
 
+foreach (var (_, e) in mine)
+    foreach (var g in e.DescendantsAndSelf("Gimbal")) if ((string?)g.Attribute("Key") is { } key) known.Add(key);   // the code finds swivels by their key
+
 // ---- names used in the code
 var source = Path.Combine(mod, "ORI Code");
 if (Directory.Exists(source))
@@ -116,7 +119,7 @@ var main = Path.Combine(source, "ORIMod.cs");
 if (File.Exists(main))
 {
     var inCode = Regex.Match(File.ReadAllText(main), "Version = \"([^\"]+)\"").Groups[1].Value;
-    Check(inCode.Replace("-preview", "") == inToml, $"the code says version {inCode}, mod.toml says {inToml}");
+    Check(Regex.Replace(inCode, "-preview\\d*$", "") == inToml, $"the code says version {inCode}, mod.toml says {inToml}");
     if (inCode.EndsWith("-preview")) Console.WriteLine($"Note: still a preview version ({inCode}).");
 }
 var log = Path.Combine(mod, "CHANGELOG.md");

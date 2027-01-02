@@ -45,6 +45,39 @@ public partial class Mod
         return v;
     }
 
+    // ---- what the levels do, beyond a warning ----
+    private static bool ExposureLevelsMatter = false;
+    private static double LifetimeFadeDays = 0;              // days without poison until one lethal dose is forgotten, 0 = never
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, double> _savedDoses = new();   // the doses right now, for a save
+    private static readonly Dictionary<string, double> _dosesToRestore = new();   // from the save that was just loaded
+    private readonly Dictionary<string, double> _trend = new();   // dose per second, for the panel
+
+    // A poisoned kitten gets better more slowly: at half speed from Warning, at a fifth from Critical
+    private static double RecoveryAt(double dose) => !ExposureLevelsMatter ? 1 : LevelOf(dose) switch
+    {
+        ExposureLevel.Safe => 1,
+        ExposureLevel.Warning => 0.5,
+        _ => 0.2,
+    };
+
+    private static void FadeLifetime(double step)
+    {
+        if (LifetimeFadeDays <= 0 || !LifetimeExposureEnabled) return;
+        foreach (var (id, past) in _lifetime)
+        {
+            var left = past - step / (LifetimeFadeDays * 86400);
+            if (left > 0) _lifetime[id] = left; else _lifetime.TryRemove(id, out _);
+        }
+    }
+
+    // How long until this kitten dies or is well again, in words
+    private string Outlook(string id, double dose)
+    {
+        if (!_trend.TryGetValue(id, out var perSecond) || Math.Abs(perSecond) < 1e-5 || dose >= 1) return "";
+        return perSecond > 0 ? $", {Math.Max((1 - dose) / perSecond, 0):F0} s to live" : ", recovering";
+    }
+
     private void Announce(string id, double dose)
     {
         NoteSmell(id, dose);
@@ -102,17 +135,25 @@ public partial class Mod
 
     // ---------------------------------------------------------------- danger zone
 
-    internal readonly record struct ToxicNozzle(double3 Position, double3 Exhaust, Part? Engine = null);   // Exhaust: unit vector, the way the flame goes
+    internal readonly record struct ToxicNozzle(double3 Position, double3 Exhaust, double Reach = 1, Part? Engine = null, double Splash = 0);   // Exhaust: unit vector, the way the flame goes. Reach: 1, or more for a worse exhaust
+
+    // A flame that hits the ground spreads out over it, to all sides: standing beside a rocket on its pad is no safer than standing in its exhaust.
+    // height: metres from the nozzle to the ground. down: 1 = it points straight at the ground, 0 = along it. Returns 1 for a full splash, 0 for none.
+    private const double SplashFull = 10, SplashNone = 60;
+    internal static double SplashAt(double height, double down) =>
+        down < 0.2 ? 0 : Math.Clamp((SplashNone - Math.Max(height, 0) / down) / (SplashNone - SplashFull), 0, 1);
 
     // How far the poison reaches in a direction, as a share of the radius. cos = 1 straight down the exhaust.
-    private static double ReachFactor(double cos)
+    private static double ReachFactor(double cos, double splash = 0)
     {
         if (!DirectionalExhaust) return 1;
         var angle = Math.Acos(Math.Clamp(cos, -1, 1)) * 180 / Math.PI;
         // full reach inside the cone, easing to the side reach over the next 35 degrees
         var t = Math.Clamp((angle - ExhaustConeDegrees) / 35, 0, 1);
         t = t * t * (3 - 2 * t);
-        return Math.Max(ExhaustReach + (ExhaustSideReach - ExhaustReach) * t, 0.01);
+        var plume = ExhaustReach + (ExhaustSideReach - ExhaustReach) * t;
+        if (splash > 0) plume = Math.Max(plume, splash * Math.Clamp((cos + 0.5) / 0.3, 0, 1));      // along the ground, not up past the rocket
+        return Math.Max(plume, 0.01);
     }
 
     // Distance from a nozzle as the poison sees it: shorter in the exhaust, longer beside it
@@ -120,17 +161,17 @@ public partial class Mod
     {
         var to = kitten - nozzle.Position;
         var d = to.Length();
-        if (!DirectionalExhaust || d < 1e-6) return d;
-        return d / ReachFactor(double3.Dot(to, nozzle.Exhaust) / d);
+        if (!DirectionalExhaust || d < 1e-6) return d / nozzle.Reach;
+        return d / nozzle.Reach / ReachFactor(double3.Dot(to, nozzle.Exhaust) / d, nozzle.Splash);
     }
 
     // ---------------------------------------------------------------- last words
 
     // What did it. Decides which messages fit.
-    internal enum DeathCause { Exhaust, Cloud, Ground, Fire }
+    internal enum DeathCause { Exhaust, Cloud, Ground, Fire, Blast, Leak }
 
     // The game's "... was killed in action!" is replaced by one of these, with {0} for the kitten's name.
-    // (or by a message with parts that change, see ORIMod.MixedDeaths.cs)
+    // (or by a message with parts that change, see ORIMod.MixedDeaths.cs). Newer ones are in a file per version, see ORIMod.MoreMessages.cs.
     // To add one, write a whole sentence in the list it fits. Keep it to one line on screen (about 90 characters).
     private static readonly string[] AnyDeath =
     {
@@ -205,32 +246,31 @@ public partial class Mod
         "{0} did not have time for last words.",
         "{0} reached the fireball before the poison could. A small victory.",
     };
+    // The pressure wave was faster than the poison or the fire
+    private static readonly string[] BlastDeath =
+    {
+        "{0} felt the blast before hearing it.",
+        "{0} was standing a little too close to the science.",
+        "{0} flew further than the rocket did.",
+        "{0} learned that pressure is force over area. All of the area.",
+        "{0} wanted to see the launch up close. Too close.",
+        "{0} was thrown clear of the explosion, and then of everything else.",
+    };
+    private const string PlainBlastDeath = "{0} was killed by the blast!";
     private const string PlainFireDeath = "{0} was caught in the fireball!";
     private const string PlainDeath = "{0} was killed by pentaborane poisoning!";
     private const double SpecialDeathChance = 0.5;
-    private static string _lastDeath = "";   // so the same joke does not come twice in a row
+    private const double FittingDeathChance = 0.6;   // of those: about what did it; the rest are about pentaborane in general
+    private static readonly Queue<string> _toldDeaths = new();   // the last ones, so that they do not come back straight away
 
     private static string DeathMessage(string kitten, DeathCause cause)
     {
-        var line = cause == DeathCause.Fire ? PlainFireDeath : PlainDeath;
+        var line = cause switch { DeathCause.Fire => PlainFireDeath, DeathCause.Blast => PlainBlastDeath, _ => PlainDeath };
         if (SpecialDeathMessages && Random.Shared.NextDouble() < SpecialDeathChance)
         {
-            var mixed = Random.Shared.NextDouble() < MixedDeathChance;   // with parts that change, see ORIMod.MixedDeaths.cs
-            var any = cause == DeathCause.Fire ? Array.Empty<string>() : mixed ? AnyMixed : AnyDeath;
-            var fitting = cause switch
-            {
-                DeathCause.Exhaust => mixed ? ExhaustMixed : ExhaustDeath,
-                DeathCause.Fire => mixed ? FireMixed : FireDeath,
-                DeathCause.Ground => mixed ? GroundMixed : GroundDeath,
-                _ => mixed ? CloudMixed : CloudDeath,
-            };
-            do
-            {
-                var pick = Random.Shared.Next(any.Length + fitting.Length);
-                line = pick < any.Length ? any[pick] : fitting[pick - any.Length];
-            } while (line == _lastDeath);
-            _lastDeath = line;   // with its choices still open: the same joke with other words is still the same joke
-            line = Mix(line);
+            // the fire and the blast were faster than the poison, so the jokes about breathing it in do not fit there
+            var fitting = cause is DeathCause.Fire or DeathCause.Blast || Random.Shared.NextDouble() < FittingDeathChance;
+            line = Mix(Fresh(fitting ? DeathLines(cause) : AnyLines(), _toldDeaths, 12));
         }
         return line.Replace("{0}", kitten);
     }

@@ -200,7 +200,7 @@ public partial class Mod
                 _labelWidth = ImGui.CalcTextSize(option.Label).X + 16 * s;
                 ConsoleStyle.PopFont();
                 ConsoleWidgets.BeginRow(option.Label);
-                var over = ConsoleWidgets.RowHovered;
+                var over = ConsoleWidgets.RowHovered && ImGui.IsWindowHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem);      // not under an open list
                 option.Draw();
                 EndEvenRow();
                 _labelWidth = 0;
@@ -421,7 +421,7 @@ public partial class Mod
         ConsoleStyle.BeginFooter();
         ConsoleStyle.FooterStatus($"{LevelNames[_menuLevel]}{(changed > 0 ? $", {changed} CHANGED" : "")}. SAVED AUTOMATICALLY", false);
         var gap = ImGui.GetStyle().ItemSpacing.X;
-        ConsoleStyle.FooterRightAlign(ConsoleWidgets.ButtonWidth(reset) + ConsoleWidgets.ButtonWidth("GUIDE") + ConsoleWidgets.ButtonWidth("CLOSE") + gap * 2);
+        ConsoleStyle.FooterRightAlign(ConsoleWidgets.ButtonWidth(reset) + ConsoleWidgets.ButtonWidth("GUIDE") + ConsoleWidgets.ButtonWidth("CLOSE") + gap * 2 + (DevBuild ? ConsoleWidgets.ButtonWidth("FIRST START") + gap : 0));
         ConsoleStyle.PushDisabled(!here || _menuWords.Length > 0);
         if (ConsoleWidgets.Button(reset))
         {
@@ -431,6 +431,12 @@ public partial class Mod
         ConsoleStyle.PopDisabled();
         ExplainItem("Reset page", $"Puts the options of the page {page.Title} back to how the level {Presets[_menuLevel].Name} has them.");
         ImGui.SameLine();
+        if (DevBuild)       // to look at it again (Onyx): it only comes by itself the first time
+        {
+            if (ConsoleWidgets.Button("FIRST START")) SetupDone = false;
+            ExplainItem("First-start window", "Only in dev versions: shows the window from the first start again.");
+            ImGui.SameLine();
+        }
         if (ConsoleWidgets.Button("GUIDE")) _guideOpen = true;
         ExplainItem("Guide", "The window with the basics of pentaborane.");
         ImGui.SameLine();
@@ -440,6 +446,11 @@ public partial class Mod
 
     // ---------------------------------------------------------------- search
 
+#if DEV
+    private const bool DevBuild = true;
+#else
+    private const bool DevBuild = false;
+#endif
     private string _menuSearch = "";
     private string[] _menuWords = [];
     private readonly List<(Page Page, List<Option> Options)> _menuFound = [];

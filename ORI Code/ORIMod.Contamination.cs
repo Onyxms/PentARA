@@ -23,9 +23,13 @@ public partial class Mod
     {
         public Celestial Parent = null!;
         public double3 PosCcf;      // fixed to the ground
+        public double3 EndCcf;      // the other end of a trail; the same place for an explosion
+        public double Peak = 1;
+        public Blot[]? Blots;      // where it is drawn (ORIMod.Ground.cs)
+        public double Length => (EndCcf - PosCcf).Length();
         public double Radius;
         public double Born;         // game time
-        public double Strength(double now) => Math.Clamp(1 - (now - Born) / Math.Max(ContaminationHours * 3600, 1), 0, 1);
+        public double Strength(double now) => Peak * Math.Clamp(1 - (now - Born) / Math.Max(ContaminationHours * 3600, 1), 0, 1);
     }
 
     private static readonly List<Site> _sites = new();
@@ -45,13 +49,14 @@ public partial class Mod
             // several explosions on one spot make one site: the larger size, fresh again
             foreach (var s in _sites)
             {
-                if (!ReferenceEquals(s.Parent, parent) || (s.PosCcf - posCcf).Length() > Math.Max(s.Radius, radius) * 0.25) continue;
+                if (s.Peak < 1 || !ReferenceEquals(s.Parent, parent) || (s.PosCcf - posCcf).Length() > Math.Max(s.Radius, radius) * 0.25) continue;
                 s.Radius = Math.Max(s.Radius, radius);
+                s.Blots = null;
                 s.Born = now;
                 return;
             }
             if (_sites.Count >= MaxSites) _sites.RemoveAt(0);   // the oldest
-            _sites.Add(new Site { Parent = parent, PosCcf = posCcf, Radius = radius, Born = now });
+            _sites.Add(new Site { Parent = parent, PosCcf = posCcf, EndCcf = posCcf, Radius = radius, Born = now });
         }
         Log($"ground contaminated at {vehicle.Id} (radius {radius:F0} m, for {ContaminationHours:F1} h)");
     }
@@ -75,7 +80,7 @@ public partial class Mod
             foreach (var s in _sites)
             {
                 if (!ReferenceEquals(kitten.Parent, s.Parent)) continue;
-                var d = (kittenCci - s.PosCcf.Transform(s.Parent.GetCcf2Cci())).Length();
+                var d = FromSegment(kittenCci.Transform(s.Parent.GetCci2Ccf()), s.PosCcf, s.EndCcf);
                 if (d < s.Radius) worst = Math.Max(worst, s.Strength(now) * (1 - d / s.Radius));
             }
         }
@@ -84,8 +89,10 @@ public partial class Mod
 
     // ---------------------------------------------------------------- kept with the save
 
-    private sealed record SavedSite(string Body, double X, double Y, double Z, double Radius, double Born);
-    private sealed record SavedState(int Format, List<SavedSite> Sites, Dictionary<string, double> LifetimeDoses, List<string>? Wreckage = null, List<string>? Dropped = null);
+    private sealed record SavedSite(string Body, double X, double Y, double Z, double Radius, double Born, double Peak = 1, double[]? End = null);
+    private sealed record SavedState(int Format, List<SavedSite> Sites, Dictionary<string, double> LifetimeDoses, List<string>? Wreckage = null, List<string>? Dropped = null,
+        Dictionary<string, double>? Doses = null, List<SavedLeak>? Leaks = null);
+    private sealed record SavedLeak(string Vehicle, string Part, double KgPerSecond, double Started, double InAir, double FireAfter, int Index = -1, double? Angle = null, double Along = 0, string? Why = null);   // Part is the tank type, Index tells two alike apart
 
     private static string? _loadedSaveFolder;   // set just before the game applies a save, read by ForgetWorld
 
@@ -95,6 +102,21 @@ public partial class Mod
         Patch(harmony, typeof(UncompressedSave), "ApplyLoaded", nameof(SaveApplyPrefix), null, "save data load patch");
     }
 
+    private static SavedState StateNow()
+    {
+        List<string> wreckage = NamesOf(_wreckage), dropped = NamesOf(_dropped);
+        lock (_sites)
+            return new SavedState(1,
+                    _sites.Select(s => new SavedSite(s.Parent.Id, s.PosCcf.X, s.PosCcf.Y, s.PosCcf.Z, s.Radius, s.Born, s.Peak, s.Length > 0 ? new[] { s.EndCcf.X, s.EndCcf.Y, s.EndCcf.Z } : null)).ToList(),
+                    new Dictionary<string, double>(_lifetime), wreckage, dropped, ExposureLevelsMatter ? new Dictionary<string, double>(_savedDoses) : null, SavedLeaks());
+    }
+
+    // For films, which go back in time without a save: what a save would keep, as text, and what the next loaded world starts with
+    private static string? _stateToLoad;
+    internal static string PackState() => JsonSerializer.Serialize(StateNow(), BridgeJson);
+    internal static void UnpackState(string? state) => _stateToLoad = state;
+    internal static int AddLeaks(string state) => JsonSerializer.Deserialize<SavedState>(state, BridgeJson) is { } s ? RestoreLeaks(s.Leaks) : 0;
+
     private static void SaveWrittenPostfix(UncompressedSave __instance, bool __result)
     {
         if (!__result) return;
@@ -102,16 +124,12 @@ public partial class Mod
         {
             var folder = __instance.Directory?.FullName;
             if (folder == null || !Directory.Exists(folder)) return;
-            List<string> wreckage = NamesOf(_wreckage), dropped = NamesOf(_dropped);
-            SavedState state;
-            lock (_sites)
-                state = new SavedState(1,
-                    _sites.Select(s => new SavedSite(s.Parent.Id, s.PosCcf.X, s.PosCcf.Y, s.PosCcf.Z, s.Radius, s.Born)).ToList(),
-                    new Dictionary<string, double>(_lifetime), wreckage, dropped);
+            var state = StateNow();
+            List<string> wreckage = state.Wreckage!, dropped = state.Dropped!;
             var path = Path.Combine(folder, SidecarName);
-            if (state.Sites.Count == 0 && state.LifetimeDoses.Count == 0 && wreckage.Count == 0 && dropped.Count == 0) { File.Delete(path); return; }   // nothing to keep
+            if (state.Sites.Count == 0 && state.LifetimeDoses.Count == 0 && state.Leaks is not { Count: > 0 } && wreckage.Count == 0 && dropped.Count == 0 && (!ExposureLevelsMatter || _savedDoses.IsEmpty)) { File.Delete(path); return; }   // nothing to keep
             File.WriteAllText(path, JsonSerializer.Serialize(state, BridgeJson));
-            Log($"saved {state.Sites.Count} contaminated site(s), {state.LifetimeDoses.Count} exposure record(s) and {wreckage.Count} broken-off piece(s) with '{__instance.Id}'");
+            Log($"saved {state.Sites.Count} contaminated site(s), {state.Leaks?.Count ?? 0} leak(s), {state.LifetimeDoses.Count} exposure record(s) and {wreckage.Count} broken-off piece(s) with '{__instance.Id}'");
         }
         catch (Exception e) { Log($"could not add to the save: {e.Message}"); }
     }
@@ -129,22 +147,30 @@ public partial class Mod
     {
         var folder = _loadedSaveFolder;
         _loadedSaveFolder = null;
-        if (folder == null) return;
+        var text = _stateToLoad;
+        _stateToLoad = null;
+        if (folder == null && text == null) return;
         try
         {
-            var path = Path.Combine(folder, SidecarName);
-            if (!File.Exists(path) || JsonSerializer.Deserialize<SavedState>(File.ReadAllText(path), BridgeJson) is not { } state) return;
+            if (folder != null)
+            {
+                var path = Path.Combine(folder, SidecarName);
+                text = File.Exists(path) ? File.ReadAllText(path) : null;
+            }
+            if (text == null || JsonSerializer.Deserialize<SavedState>(text, BridgeJson) is not { } state) return;
 
             var bodies = new Dictionary<string, Celestial>();
             foreach (var a in Universe.CurrentSystem!.All.UnsafeAsList()) if (a is Celestial c) bodies[c.Id] = c;
             lock (_sites)
                 foreach (var s in state.Sites ?? new())
                     if (s?.Body != null && s.Radius > 0 && s.Born <= Universe.GetElapsedSeconds() && bodies.TryGetValue(s.Body, out var body) && _sites.Count < MaxSites)
-                        _sites.Add(new Site { Parent = body, PosCcf = new double3(s.X, s.Y, s.Z), Radius = s.Radius, Born = s.Born });
+                        _sites.Add(new Site { Parent = body, PosCcf = new double3(s.X, s.Y, s.Z), EndCcf = s.End is { Length: 3 } e ? new double3(e[0], e[1], e[2]) : new double3(s.X, s.Y, s.Z), Radius = s.Radius, Born = s.Born, Peak = s.Peak > 0 ? s.Peak : 1 });
             RememberNamed(_wreckage, state.Wreckage);
             RememberNamed(_dropped, state.Dropped);
+            if (ExposureLevelsMatter) foreach (var kv in state.Doses ?? new()) _dosesToRestore[kv.Key] = kv.Value;
             foreach (var kv in state.LifetimeDoses ?? new()) if (kv.Value is > 0 and < 1e6) _lifetime[kv.Key] = kv.Value;
-            Log($"loaded {_sites.Count} contaminated site(s) and {_lifetime.Count} exposure record(s)");
+            var leaks = RestoreLeaks(state.Leaks);
+            Log($"loaded {_sites.Count} contaminated site(s), {_lifetime.Count} exposure record(s) and {leaks} leak(s)");
         }
         catch (Exception e) { Log($"could not read {SidecarName}: {e.Message}"); }
     }

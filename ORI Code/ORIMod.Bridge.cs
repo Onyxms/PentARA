@@ -29,6 +29,7 @@ public partial class Mod
     private const double ThrottleTolerance = 0.02;
 
     private static readonly string BridgeRoot =
+        TestHome != null ? Path.Combine(TestHome, "bridge") :
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), ModName, "bridge");
     private static string Inbox => Path.Combine(BridgeRoot, "in");
     private static string Outbox => Path.Combine(BridgeRoot, "out");
@@ -51,7 +52,11 @@ public partial class Mod
         nameof(ExposureWarnings), nameof(CriticalWarnings), nameof(DeathMessages), nameof(WarningDose), nameof(CriticalDose), nameof(SuitProtectionEnabled), nameof(SuitProtection),
         nameof(LifetimeExposureEnabled), nameof(LifetimeEffect), nameof(DirectionalExhaust), nameof(ExhaustReach),
         nameof(ExhaustSideReach), nameof(ExhaustConeDegrees), nameof(SpecialDeathMessages), nameof(ShowExposureRadius), nameof(ZoneColors), nameof(GuideSeen), nameof(SetupDone), nameof(SmellJokes), nameof(ExposureSound), nameof(CriticalSound), nameof(SoundVolume),
-        nameof(ShowExposurePanel), nameof(ClearOldDebris), nameof(DebrisMinutes), nameof(BlastEnabled), nameof(BlastStrength), nameof(DeadlyFireballs), nameof(ShowEditorZones), nameof(BridgeEnabled),
+        nameof(ShowExposurePanel), nameof(IncidentReport), nameof(ClearOldDebris), nameof(DebrisMinutes), nameof(BlastEnabled), nameof(BlastHurtsKittens), nameof(BlastStrength), nameof(DeadlyFireballs), nameof(ShowEditorZones), nameof(BridgeEnabled),
+        nameof(SlowLeaksEnabled), nameof(SlowLeakMinutes), nameof(SlowLeakFireSeconds), nameof(SlowLeakRepairSeconds), nameof(RepairReach), nameof(SlowLeakChance), nameof(HardLandingSpeed),
+        nameof(DumpEnabled), nameof(DumpSeconds), nameof(DumpSafeSpeed), nameof(DumpFireSeconds), nameof(ContaminationTrails), nameof(TrailHeight), nameof(ShowContaminatedGround),
+        nameof(ExposureLevelsMatter), nameof(LifetimeFadeDays), nameof(TankWindowX), nameof(TankWindowY), nameof(ExposureWindowX), nameof(ExposureWindowY),
+        nameof(ElectricityEnabled), nameof(EngineWatts), nameof(IgniterWatts),
     };
 
     private double _bridgePoll;
@@ -149,6 +154,10 @@ public partial class Mod
             "engines" => Engines(command),
             "explode" => Explode(command),
             "rupture" => Rupture(command),
+            "incident" => IncidentReply(command),
+            "leak" => Leak(command),
+            "dump" => DumpCommand(command),
+            "power" => VehicleNamed(command.String("vehicle")) is { } pv ? Done(new() { ["vehicle"] = pv.Id, ["engines"] = PowerOf(pv) }) : Failed("no such vehicle (and none being flown)"),
             "pop" => Pop(command),
             "cloud" => PlaceCloud(command),
             "dose" => SetDose(command),
@@ -160,6 +169,8 @@ public partial class Mod
             "lookat" => LookAt(command),
             "gimbal" => Gimbals(command),
             "engine" => EngineNumbers(command),
+            "breakpart" => BreakPart(command),
+            "attitude" => Attitude(command),
             "key" => Key(command),
             _ => Failed($"no command '{command.Name}'"),
         };
@@ -281,13 +292,22 @@ public partial class Mod
     private static void PentaboraneNozzles(Vehicle v, bool firing, List<ToxicNozzle> into)
     {
         var origin = v.GetPositionEcl();
+        var height = double.NaN;        // over the ground, only looked at when the zone follows the plume
+        var up = double3.Zero;
         foreach (var m in v.Parts.RocketNozzles.ModulesAndAllStates)
         {
             if (m.State.ThrustFraction > 0 != firing || !IsPentaboraneReaction(m.Module.Core?.Reaction)) continue;
             var locAsmb = v.PosAsmbToBody(m.State.ThrustLocationVehicleAsmb);
             var offset = double3.Unpack(in locAsmb, 0).Transform(v.Body2Cce);
             var exhaust = m.State.FxExhaustDirectionVehicleAsmb;
-            into.Add(new ToxicNozzle(origin + offset, double3.Unpack(in exhaust, 0).Transform(v.Asmb2Cce), Engine: m.Module.Parent?.FullPart));
+            var way = double3.Unpack(in exhaust, 0).Transform(v.Asmb2Cce);
+            var splash = 0.0;
+            if (DirectionalExhaust && v.Parent is Celestial ground)
+            {
+                if (double.IsNaN(height)) { height = v.GetRadarAltitude(); up = origin - ground.GetPositionEcl(); up /= Math.Max(up.Length(), 1); }
+                splash = SplashAt(height + double3.Dot(offset, up), -double3.Dot(way, up));
+            }
+            into.Add(new ToxicNozzle(origin + offset, way, Engine: m.Module.Parent?.FullPart, Splash: splash));
         }
     }
 
@@ -343,6 +363,9 @@ public partial class Mod
             ["clouds_queued"] = _newClouds.Count,
             ["contaminated_sites"] = SiteReport(controlled),
             ["mod_menu"] = _menuAdded,
+            ["leaks"] = LeakList(),
+            ["sprays"] = _sprays.Count,
+            ["dumping"] = _dumps.Where(d => !d.Vehicle.IsDisposed).Select(d => (object?)d.Vehicle.Id).ToList(),
             ["burning_seconds_to_cook_off"] = burning,
             ["doses"] = doses,
             ["kittens_being_removed"] = _pending.ToList(),
@@ -597,6 +620,7 @@ public partial class Mod
 
     private BridgeReply? BeginLoad(BridgeRequest command)
     {
+        if (Program.IsEditorOpen) return Failed("the vehicle editor is open; close it or launch first");   // the game refuses, and the reply would never come
         var save = command.String("save");
         if (save.Length == 0) return Failed("load needs a save (the 'saves' command lists them)");
         try
@@ -606,6 +630,12 @@ public partial class Mod
                 return Failed($"no save '{save}' (the 'saves' command lists them)");
         }
         catch { }   // not there in this version of the game: just try
+        try
+        {
+            // a save folder that was copied in while the game runs is not on its list yet
+            if (KsaReflect.CallStatic("GameSaves", "Find", save) == null) KsaReflect.CallStatic("GameSaves", "Refresh");
+        }
+        catch { }
 
         try { KsaReflect.CallStatic("GameSaves", "LoadSaveGame", save); }
         catch (Exception e) { return Failed($"could not load '{save}': {Inner(e).Message}"); }
@@ -890,6 +920,43 @@ public partial class Mod
             }
         }
         return Failed($"{v.Id} has no tank holding pentaborane");
+    }
+
+    private static List<object?> LeakList()
+    {
+        lock (_leaks)
+            return _leaks.Where(l => l.Part.Tree?.OwningVehicle != null).Select(l => (object?)new Dictionary<string, object?>
+            {
+                ["spray"] = SprayOf(l),
+                ["vehicle"] = l.Part.Tree!.OwningVehicle!.Id, ["part"] = l.Part.Id, ["kg"] = Round(PentaboraneIn(l.Part.Tree.OwningVehicle, l.Part), 1),
+                ["kg_per_s"] = Round(l.KgPerSecond, 2), ["fire_in_s"] = Round(l.FireAfter - l.InAir, 1), ["sealed"] = Round(l.Repair / SlowLeakRepairSeconds, 2),
+            }).ToList();
+    }
+
+    private BridgeReply Leak(BridgeRequest command)
+    {
+        if (!SlowLeaksEnabled) return Failed("slow leaks are switched off (SlowLeaksEnabled)");
+        _sprayAngle = command.Number("angle", double.NaN);
+        if (VehicleNamed(command.String("vehicle")) is not { } v) return Failed("no such vehicle (and none being flown)");
+        if (command.Flag("lowest", false)) return LowestTank(v) is { } low && StartLeak(v, low, command.Number("kg_s", 0), "test bridge") ? Done(new() { ["vehicle"] = v.Id, ["part"] = low.Id }) : Failed("the lowest tank cannot leak");
+        var parts = v.Parts.Parts;
+        for (var i = 0; i < parts.Length; i++)
+            if (StartLeak(v, parts[i], command.Number("kg_s", 0), "test bridge")) return Done(new() { ["vehicle"] = v.Id, ["part"] = parts[i].Id });
+        return Failed($"{v.Id} has no other tank holding pentaborane");
+    }
+
+    private BridgeReply DumpCommand(BridgeRequest command)
+    {
+        if (!DumpEnabled) return Failed("dumping is switched off (DumpEnabled)");
+        if (VehicleNamed(command.String("vehicle")) is not { } v) return Failed("no such vehicle (and none being flown)");
+        if (command.Number("angle", double.NaN) is var angle && double.IsFinite(angle)) _sprayAngle = angle;
+        // "fuel": the start of its name or its key, such as "RCS" or "Kerosene", or "all". Without it: the boron fuels
+        var supplies = SuppliesOf(v);
+        var fuel = command.String("fuel") ?? "";
+        var picked = supplies.Where(s => fuel == "all" || (fuel == "" ? s.Boron : s.Key.StartsWith(fuel, StringComparison.OrdinalIgnoreCase) || s.Name.StartsWith(fuel, StringComparison.OrdinalIgnoreCase))).ToList();
+        if (picked.Count == 0 && fuel != "?") return Failed(fuel == "" ? $"{v.Id} holds no pentaborane" : $"{v.Id} holds no {fuel}, only {string.Join(", ", supplies.Select(s => s.Name))}");
+        foreach (var s in picked) SetDump(v, s, command.Flag("on", true));
+        return Done(new() { ["vehicle"] = v.Id, ["kg"] = Round(PentaboraneIn(v, null), 1), ["fuels"] = supplies.Select(s => (object?)new Dictionary<string, object?> { ["name"] = s.Name, ["kg"] = Round(s.Kg, 2), ["dumping"] = DumpOf(v, s.Key) != null }).ToList() });
     }
 
     private BridgeReply PlaceCloud(BridgeRequest command)

@@ -15,9 +15,10 @@ const double G0 = 9.80665, Gas = 8.314462618;
 // the stage: one aluminium tank with 4 mm walls (the 3 m wide, 6 m long stock tank), and an engine of the Verdure's weight
 const double TankM3 = Math.PI * 1.5 * 1.5 * 6, TankKg = (2 * Math.PI * 1.5 * 6 + 2 * Math.PI * 1.5 * 1.5) * 0.004 * 2800, EngineKg = 1470, SameMassKg = 30000;
 
-var reactions = new[] { Path.Combine(core, "Reactions.xml"), Path.Combine(args[0], "OnyxRandomIshReactions.xml") }
+var own = Directory.GetFiles(args[0], "*.xml");      // the fuels of the mod are in several files
+var reactions = own.Prepend(Path.Combine(core, "Reactions.xml"))
     .SelectMany(f => XDocument.Load(f).Root!.Elements("MixtureReaction")).ToList();
-var density = new[] { Path.Combine(core, "Volatiles.xml"), Path.Combine(args[0], "OnyxRandomIshVolatiles.xml") }
+var density = own.Prepend(Path.Combine(core, "Volatiles.xml"))
     .SelectMany(f => XDocument.Load(f).Root!.Elements("Substance"))
     .Where(s => s.Element("Liquid")?.Element("StorageDensity") != null)
     .ToDictionary(s => (string)s.Attribute("Id")!, s => (double)s.Element("Liquid")!.Element("StorageDensity")!.Attribute("KgPerM3")!);
